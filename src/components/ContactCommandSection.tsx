@@ -524,11 +524,11 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
                 soundEngine.thock();
                 onReturnTop();
               }}
-              data-cursor="TOP"
+              data-cursor="LOOP"
               className="inline-flex items-center gap-1.5 text-[#E2C275]/85 transition hover:text-[#fff1c9]"
             >
               <ArrowUp className="h-3 w-3" />
-              <span>RETURN TO SANCTUM</span>
+              <span>SCROLL ↓ OR JUMP TO TOP</span>
             </button>
           </div>
         </div>

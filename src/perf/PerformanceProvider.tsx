@@ -51,11 +51,11 @@ function buildConfig(
       antialias: false,
       heroParticleCount: 260,
       heroPointScale: 2.1,
-      loopParticleCount: 0,
+      loopParticleCount: 180,
       postProcessing: 'none',
       geometrySegments: 8,
       enableDynamicShadows: false,
-      enableSilentLoopWrap: false,
+      enableSilentLoopWrap: true,
       targetFps: 30,
     };
   }

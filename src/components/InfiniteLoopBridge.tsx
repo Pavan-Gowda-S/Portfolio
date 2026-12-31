@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
@@ -374,8 +374,8 @@ export function InfiniteLoopBridge({
         setDecodeTick((t) => t + 1);
       }
 
-      // Instant silent zero-flicker wrap back to top once p >= 0.996!
-      if (p >= 0.996 && !wrappedRef.current) {
+      // Instant silent zero-flicker wrap back to top once p >= 0.985!
+      if (p >= 0.985 && !wrappedRef.current) {
         wrappedRef.current = true;
         onWrapToTop();
       }
@@ -389,25 +389,8 @@ export function InfiniteLoopBridge({
     };
   }, [onWrapToTop, onNavSwitch, onBridgeProgress, perf.enableSilentLoopWrap, perf.loopParticleCount, perf.maxDpr]);
 
-  // Tier 3 / Reduced Motion: lightweight architectural Return to Sanctum seal (ZERO canvas mounted!)
-  if (!perf.enableSilentLoopWrap || perf.loopParticleCount === 0) {
-    return (
-      <section
-        ref={sectionRef}
-        id="loop-bridge"
-        className="flex flex-col items-center justify-center border-t border-[#E2C275]/15 bg-[#090a0d] px-4 py-16 text-center"
-      >
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full border border-[#E2C275]/55 bg-[#0D0E12] px-6 py-3 font-mono-tech text-xs font-semibold uppercase tracking-[0.2em] text-[#E2C275] transition active:translate-y-0.5 hover:border-[#F7DDA0] hover:bg-[#E2C275]/10"
-        >
-          <ArrowUp className="h-4 w-4" />
-          Return to Sanctum
-        </button>
-      </section>
-    );
-  }
+  // Keep the seamless infinite loop active across all tiers (uses lightweight 180-particle tier on low-end devices)
+  const effectiveRunwayClass = perf.isMobileViewport ? 'h-[140dvh]' : 'h-[150vh]';
 
   const decodedName = scrambleText(PORTFOLIO_DATA.identity.name, uiDecode, decodeTick);
   const decodedHeadline = scrambleText(PORTFOLIO_DATA.identity.headline, uiDecode, decodeTick);
@@ -417,7 +400,7 @@ export function InfiniteLoopBridge({
     <section
       ref={sectionRef}
       id="loop-bridge"
-      className={`relative w-full bg-[#090a0d] ${perf.isMobileViewport ? 'h-[100dvh]' : 'h-[150vh]'}`}
+      className={`relative w-full bg-[#090a0d] ${effectiveRunwayClass}`}
       aria-hidden="true"
     >
       {/* Pinned 100dvh stage matching exact viewport dimensions of Hero */}
