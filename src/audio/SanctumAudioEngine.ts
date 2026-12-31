@@ -57,6 +57,7 @@ const MOOD_CUTOFF: Record<string, number> = {
 };
 
 const MAX_SFX_VOICES = 12;
+const DEFAULT_MASTER_VOLUME = 0.58; // Guaranteed >= 50% audible baseline on open
 
 export class SanctumAudioEngine {
   private ctx: AudioContext | null = null;
@@ -87,9 +88,10 @@ export class SanctumAudioEngine {
   private loopWindGain: GainNode | null = null;
   private lastLoopSparkleIdx = -1;
 
-  // State & guardrails
-  public enabled = false;
+  // State & guardrails (AUTO-ON by default on site open!)
+  public enabled = true;
   public explicitlyMuted = false;
+  public masterVolume = DEFAULT_MASTER_VOLUME;
   private tier: 1 | 2 | 3 = 1;
   private activeVoices = 0;
   private cooldowns = new Map<string, number>();
@@ -135,42 +137,63 @@ export class SanctumAudioEngine {
           const t = this.ctx.currentTime;
           this.masterGain.gain.cancelScheduledValues(t);
           this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), t);
-          this.masterGain.gain.linearRampToValueAtTime(0.88, t + 0.25);
+          this.masterGain.gain.linearRampToValueAtTime(this.masterVolume, t + 0.25);
         });
       }
     });
   }
 
-  /** One-time global pointerdown / keydown unlock so browsers never leave AudioContext silently blocked */
+  /**
+   * Attempts immediate autoplay on site open (works where browser permits it)
+   * and binds a one-time pointerdown/keydown/touchstart/wheel unlock so audio
+   * activates automatically on the very first interaction without clicking Mute.
+   */
   public installAutoUnlock(onFirstUnlock?: () => void): void {
     if (this.unlockBound || typeof window === 'undefined') return;
     this.unlockBound = true;
 
-    const unlock = () => {
-      if (this.explicitlyMuted || this.enabled) {
-        cleanup();
-        return;
-      }
+    const tryBoot = (isGesture: boolean) => {
+      if (this.explicitlyMuted) return;
       this.enabled = true;
       const ctx = this.ensureContext();
-      if (ctx) {
-        void ctx.resume().then(() => {
-          this.startAmbientSoundtrack();
+      if (!ctx) return;
+      const activate = () => {
+        if (this.explicitlyMuted) return;
+        this.startAmbientSoundtrack();
+        if (isGesture) {
           this.playSanctumIgnition();
-          this.emitState();
-          onFirstUnlock?.();
+        }
+        this.emitState();
+        onFirstUnlock?.();
+      };
+      if (ctx.state === 'running') {
+        activate();
+        cleanup();
+      } else if (isGesture) {
+        void ctx.resume().then(() => {
+          activate();
+          cleanup();
         });
       }
-      cleanup();
     };
+
+    const onGesture = () => tryBoot(true);
 
     const cleanup = () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+      window.removeEventListener('touchstart', onGesture);
+      window.removeEventListener('wheel', onGesture);
     };
 
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock, { passive: true });
+    // Immediate attempt on page open
+    tryBoot(false);
+
+    // Fallback instant unlock on first gesture
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture, { passive: true });
+    window.addEventListener('touchstart', onGesture, { passive: true });
+    window.addEventListener('wheel', onGesture, { passive: true });
   }
 
   /** Creates a lush procedural stereo Hall Impulse Response */
@@ -258,7 +281,7 @@ export class SanctumAudioEngine {
       comp.release.setValueAtTime(0.18, ctx.currentTime);
 
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(0.88, ctx.currentTime);
+      masterGain.gain.setValueAtTime(Math.max(0.5, this.masterVolume), ctx.currentTime);
 
       // Wet Hall Convolver Send
       const reverb = ctx.createConvolver();
@@ -372,7 +395,7 @@ export class SanctumAudioEngine {
       if (this.masterGain) {
         const now = ctx.currentTime;
         this.masterGain.gain.cancelScheduledValues(now);
-        this.masterGain.gain.setValueAtTime(0.88, now);
+        this.masterGain.gain.setValueAtTime(Math.max(0.5, this.masterVolume), now);
       }
       this.startAmbientSoundtrack();
       this.playSoundToggle(true);

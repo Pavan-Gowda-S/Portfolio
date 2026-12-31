@@ -66,7 +66,7 @@ function SectionSkeleton({ heightClass }: { heightClass: string }) {
 export default function App() {
   const perf = usePerformanceTier();
   const [loaded, setLoaded] = useState(false);
-  const [soundOn, setSoundOn] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const [activeNav, setActiveNav] = useState('home');
   const [scrollPct, setScrollPct] = useState(0);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
