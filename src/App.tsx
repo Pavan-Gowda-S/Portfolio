@@ -1,0 +1,383 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  ArrowUpRight,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { PORTFOLIO_DATA, type ProjectItem } from './data/portfolio';
+import { soundEngine } from './lib/sound';
+import { Preloader } from './components/Preloader';
+import { CustomCursor } from './components/CustomCursor';
+import { HeroCubePortrait } from './components/HeroCubePortrait';
+import { GeometrySplitSection } from './components/GeometrySplitSection';
+import { AboutSection } from './components/AboutSection';
+import { ProjectsOrbitalCarousel } from './components/ProjectsOrbitalCarousel';
+import { SkillsKeyboard3D } from './components/SkillsKeyboard3D';
+import { RedPandaCompanion } from './components/RedPandaCompanion';
+import { HoysalaPillars } from './components/HoysalaPillars';
+import { ProjectModal } from './components/ProjectModal';
+import { ContactCommandSection } from './components/ContactCommandSection';
+import { InfiniteLoopBridge } from './components/InfiniteLoopBridge';
+import { JourneyChronometerSection } from './components/JourneyChronometerSection';
+import { WinsMedallionsSection } from './components/WinsMedallionsSection';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const NAV_ITEMS = [
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'achievements', label: 'Wins' },
+  { id: 'contact', label: 'Contact' },
+];
+
+export default function App() {
+  const [loaded, setLoaded] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [activeNav, setActiveNav] = useState('home');
+  const [scrollPct, setScrollPct] = useState(0);
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [loopNavOverride, setLoopNavOverride] = useState<'home' | 'contact' | null>(null);
+
+  const lenisRef = useRef<Lenis | null>(null);
+  const loopLockRef = useRef(false);
+
+  const handleWrapToTop = useCallback(() => {
+    if (loopLockRef.current || selectedProject) return;
+    loopLockRef.current = true;
+    const lenis = lenisRef.current;
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true, force: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    setActiveNav('home');
+    setScrollPct(0);
+    window.setTimeout(() => {
+      loopLockRef.current = false;
+    }, 320);
+  }, [selectedProject]);
+
+  const handleLoopNavSwitch = useCallback((sec: 'home' | 'contact' | null) => {
+    setLoopNavOverride(sec);
+    if (sec) setActiveNav(sec);
+  }, []);
+
+  const handleLoaded = useCallback(() => {
+    setLoaded(true);
+    setTimeout(() => ScrollTrigger.refresh(), 150);
+  }, []);
+
+  // Initialize Lenis smooth scroll synced with GSAP ScrollTrigger + Infinite Loop sentinel (Idea #7!)
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const tickerCb = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tickerCb);
+    gsap.ticker.lagSmoothing(0);
+
+    const onScroll = () => {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const y = window.scrollY;
+      const ratio = Math.min(1, Math.max(0, y / max));
+      setScrollPct(ratio * 100);
+
+      // Track active nav section (yields to loop bridge once inside transition)
+      if (!loopNavOverride) {
+        for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
+          const sec = document.getElementById(NAV_ITEMS[i].id);
+          if (sec) {
+            const rect = sec.getBoundingClientRect();
+            if (rect.top <= window.innerHeight * 0.4) {
+              setActiveNav(NAV_ITEMS[i].id);
+              break;
+            }
+          }
+        }
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      gsap.ticker.remove(tickerCb);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [loaded, selectedProject, loopNavOverride]);
+
+  // Subtle section entrance reveals
+  useEffect(() => {
+    if (!loaded) return;
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>('.reveal-up').forEach((el) => {
+        gsap.fromTo(
+          el,
+          { y: 36, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.78,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          }
+        );
+      });
+    });
+    return () => ctx.revert();
+  }, [loaded]);
+
+  const jumpTo = (id: string) => {
+    soundEngine.ping(520, 0.06, 0.025);
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { offset: -20, duration: 1.05 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <div className="relative min-h-screen w-full bg-[#040508] text-[#eef0f6]">
+      {/* Global atmospheric overlays */}
+      <div className="grain-overlay" aria-hidden="true" />
+      <CustomCursor />
+      <RedPandaCompanion />
+      <HoysalaPillars />
+
+      {/* Minimal Fixed Antique-Gold Loop Progress Ring (replaces hidden native scrollbar) */}
+      <button
+        type="button"
+        onClick={() => jumpTo('home')}
+        aria-label="Scroll progress — click to return to top"
+        className="fixed right-5 bottom-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[#E2C275]/25 bg-[#090a0d]/80 backdrop-blur-md transition hover:border-[#E2C275]/65"
+      >
+        <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90" aria-hidden="true">
+          <circle
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke="rgba(226,194,117,0.16)"
+            strokeWidth="2"
+          />
+          <circle
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke="#E2C275"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray={2 * Math.PI * 15}
+            strokeDashoffset={(1 - Math.min(1, Math.max(0, scrollPct / 100))) * 2 * Math.PI * 15}
+          />
+        </svg>
+        <span className="absolute font-mono-tech text-[7.5px] font-semibold text-[#E2C275]">
+          {Math.round(scrollPct)}
+        </span>
+      </button>
+
+      {/* Preloader ("cooking" symbol + rolling % counter) */}
+      {!loaded && <Preloader onDone={handleLoaded} />}
+
+      {/* Fixed Minimal Navigation */}
+      <header className="fixed top-0 right-0 left-0 z-50 border-b border-white/[0.06] bg-[#040508]/70 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
+          <button
+            onClick={() => jumpTo('home')}
+            className="group flex items-center gap-2.5 text-left"
+            aria-label="Go to top"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-sm border border-[#d2ff00]/60 bg-[#d2ff00]/10 font-display text-sm font-bold text-[#d2ff00] transition group-hover:bg-[#d2ff00] group-hover:text-black">
+              P
+            </span>
+            <span className="font-mono-tech text-xs font-medium uppercase tracking-[0.2em] text-white transition group-hover:text-[#d2ff00]">
+              Pavan<span className="text-white/45">.dev</span>
+            </span>
+          </button>
+
+          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => jumpTo(item.id)}
+                className={`relative rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] uppercase tracking-[0.16em] transition focus:outline-none focus-visible:ring-1 focus-visible:ring-[#d2ff00] ${
+                  activeNav === item.id
+                    ? 'text-[#d2ff00]'
+                    : 'text-[#9aa2b6] hover:text-white'
+                }`}
+              >
+                {item.label}
+                {activeNav === item.id && (
+                  <span className="absolute right-3 bottom-0 left-3 h-[1.5px] bg-[#d2ff00] shadow-[0_0_8px_#d2ff00]" />
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setSoundOn(soundEngine.toggle())}
+              aria-label={soundOn ? 'Mute interface audio' : 'Enable interface audio'}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                soundOn
+                  ? 'border-[#d2ff00] bg-[#d2ff00]/15 text-[#d2ff00]'
+                  : 'border-white/15 bg-white/[0.04] text-white/70 hover:border-white/40 hover:text-white'
+              }`}
+            >
+              {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+            <button
+              onClick={() => jumpTo('contact')}
+              data-cursor="ZOOM"
+              className="hidden rounded-full bg-[#d2ff00] px-4 py-1.5 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-[#040508] transition hover:bg-white sm:inline-flex"
+            >
+              Connect
+            </button>
+          </div>
+        </div>
+
+        {/* Continuous scroll progress bar under navbar */}
+        <div className="h-[1.5px] w-full bg-white/[0.05]">
+          <div
+            className="h-full bg-gradient-to-r from-[#22f3ff] via-[#d2ff00] to-[#ff6a2b]"
+            style={{ width: `${scrollPct}%` }}
+          />
+        </div>
+      </header>
+
+      <main className="relative z-10">
+        {/* ============================================================
+            SECTION 1: HERO — ENLARGED PRISM CYAN-VIOLET MOSAIC
+            (No giant PORTFOLIO wordmark — clean identity layout framing face!)
+        ============================================================ */}
+        <section
+          id="home"
+          className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#010103] pt-24 pb-10 sm:pb-12"
+        >
+          {/* Full-bleed enlarged scattered-square -> Pavan front-facing portrait */}
+          <HeroCubePortrait photoSrc="/pavan-front.jpg" startFormation={loaded} />
+
+          {/* Subtle bottom fade for razor-sharp foreground text legibility */}
+          <div
+            className="pointer-events-none absolute right-0 bottom-0 left-0 h-56 bg-gradient-to-t from-[#040508] via-[#040508]/60 to-transparent"
+            aria-hidden="true"
+          />
+
+          {/* Top Bar Meta: subtle availability + quick interaction tip */}
+          <div className="pointer-events-none relative z-10 mx-auto flex w-full max-w-7xl items-start justify-between px-4 sm:px-8">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/55 px-3.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-white/90 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#d2ff00] shadow-[0_0_8px_#d2ff00] animate-pulse" />
+              Open for {PORTFOLIO_DATA.identity.availability}
+            </div>
+
+            <div className="hidden text-right font-mono-tech text-[10px] uppercase tracking-[0.2em] text-white/55 md:block">
+              <div>{PORTFOLIO_DATA.identity.institution}</div>
+              <div className="mt-1 text-[#68e8ff]/80">Double-click portrait to re-scatter</div>
+            </div>
+          </div>
+
+          {/* Bottom Clean Framing Layout: Name + Headline + Tagline Left / Actions Right */}
+          <div className="pointer-events-none relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-8">
+            <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
+              <div className="max-w-2xl">
+                <h1 className="font-display text-5xl font-bold leading-[0.95] tracking-tight text-transparent bg-gradient-to-b from-white via-[#d8def0] to-[#7c88a6] bg-clip-text sm:text-6xl lg:text-7xl">
+                  {PORTFOLIO_DATA.identity.name}
+                </h1>
+                <p className="mt-2 font-serif-accent text-2xl italic text-[#68e8ff] sm:text-3xl">
+                  {PORTFOLIO_DATA.identity.headline}
+                </p>
+                <p className="mt-2 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#b4bcd0]">
+                  // {PORTFOLIO_DATA.identity.tagline}
+                </p>
+              </div>
+
+              <div className="pointer-events-auto flex flex-wrap items-center gap-3">
+                <button
+                  onClick={() => jumpTo('projects')}
+                  data-cursor="ZOOM"
+                  className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black transition hover:bg-[#d2ff00]"
+                >
+                  Explore Projects
+                  <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+                <button
+                  onClick={() => jumpTo('contact')}
+                  data-cursor="OPEN"
+                  className="rounded-full border border-white/25 bg-black/50 px-6 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:border-[#68e8ff] hover:text-[#68e8ff]"
+                >
+                  Contact
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            SECTION 2: IDEA #2 — GEOMETRY -> P -> PAVAN | GOWDA SPLIT
+        ============================================================ */}
+        <GeometrySplitSection />
+
+        {/* ============================================================
+            SECTION 3: ABOUT — 2-COL STICKY ANCHOR + GLOWING TIMELINE
+        ============================================================ */}
+        <AboutSection />
+
+        {/* ============================================================
+            SECTION 4: PROJECTS — 3D ORBITAL ARCHITECTURAL CAROUSEL
+        ============================================================ */}
+        <ProjectsOrbitalCarousel onSelectProject={setSelectedProject} />
+
+        {/* ============================================================
+            SECTION 5: SKILLS — REAL 3D THREE.JS MECHANICAL KEYBOARD
+        ============================================================ */}
+        <SkillsKeyboard3D />
+
+        {/* ============================================================
+            SECTION 5: 05 // JOURNEY — HINGED FOLIOS & VERNIER CHRONOMETER
+        ============================================================ */}
+        <JourneyChronometerSection />
+
+        {/* ============================================================
+            SECTION 6: 06 // WINS — SPLIT-FLAP, 3D MEDALLIONS & TOKEN TRAY
+        ============================================================ */}
+        <WinsMedallionsSection />
+
+        {/* ============================================================
+            SECTION 7: DIRECT DISPATCH + 3D COMMAND DECK + COLOPHON
+        ============================================================ */}
+        <ContactCommandSection onReturnTop={() => jumpTo('home')} />
+
+        {/* ============================================================
+            INVISIBLE SEAMLESS INFINITE LOOP BRIDGE (150vh -> Hero!)
+        ============================================================ */}
+        <InfiniteLoopBridge
+          onWrapToTop={handleWrapToTop}
+          onNavSwitch={handleLoopNavSwitch}
+        />
+      </main>
+
+      {/* Deep Zoom-In / Zoom-Out Project Modal (Idea #6) */}
+      <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
+    </div>
+  );
+}

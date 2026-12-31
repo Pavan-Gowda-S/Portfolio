@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #040508;
+  --surface: #0b0e14;
+  --line: rgba(238, 240, 246, 0.11);
+  --text: #eef0f6;
+  --muted: #8b93a7;
+  --accent: #d2ff00;
+  --accent-cyan: #22f3ff;
+  --accent-amber: #ff6a2b;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.custom-cursor-active,
+  body.custom-cursor-active a,
+  body.custom-cursor-active button,
+  body.custom-cursor-active [role="button"] {
+    cursor: none !important;
+  }
+}
+
+.font-display { font-family: var(--font-display); }
+.font-serif-accent { font-family: var(--font-serif); }
+.font-mono-tech { font-family: var(--font-mono); }
+
+/* Subtle film grain overlay */
+.grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.045;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.55px, transparent 0.55px);
+  background-size: 3px 3px;
+  mix-blend-mode: screen;
+}
+
+/* Blueprint corner notches (inspired by landonorris + oryzo) */
+.notch-card {
+  position: relative;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(14, 18, 26, 0.84) 0%, rgba(7, 9, 14, 0.9) 100%);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+  transition: border-color 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.notch-card:hover {
+  border-color: rgba(210, 255, 0, 0.65);
+}
+
+/* Portal Dive Zoom Animation (Idea #6) */
+@keyframes portal-dive {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) perspective(900px) translateZ(-180px);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) perspective(900px) translateZ(0px);
+    filter: blur(0px);
+  }
+}
+
+@keyframes portal-ring {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.animate-portal-dive {
+  animation: portal-dive 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-portal-ring {
+  animation: portal-ring 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Loop dissolve flash (Idea #7) */
+@keyframes loop-flash {
+  0% { opacity: 0; transform: scale(1); }
+  45% { opacity: 0.85; transform: scale(1.04); filter: hue-rotate(40deg); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.animate-loop-flash {
+  animation: loop-flash 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Marquee */
+@keyframes marquee-left {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee-left {
+  animation: marquee-left 28s linear infinite;
+}
+
+.animate-marquee-left:hover {
+  animation-play-state: paused;
+}
+
+/* Odometer vertical spin */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2.4s ease-in-out infinite;
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-pulse-glow,
+  .animate-portal-dive,
+  .animate-portal-ring {
+    animation: none !important;
+  }
+}
+
+/* Hide native browser scrollbar so silent infinite loop wrap is invisible */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
