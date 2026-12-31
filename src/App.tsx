@@ -207,7 +207,8 @@ export default function App() {
 
   const jumpTo = (id: string) => {
     setMobileMenuOpen(false);
-    soundEngine.ping(520, 0.06, 0.025);
+    const navIdx = NAV_ITEMS.findIndex((n) => n.id === id);
+    soundEngine.nav(navIdx >= 0 ? navIdx : 0);
     const el = document.getElementById(id);
     if (!el) return;
     if (lenisRef.current) {
@@ -268,58 +269,92 @@ export default function App() {
       {/* Preloader */}
       {!loaded && <Preloader onDone={handleLoaded} />}
 
-      {/* Fixed Minimal Navigation */}
-      <header className="fixed top-0 right-0 left-0 z-50 border-b border-white/[0.06] bg-[#040508]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
+      {/* Fixed Architectural Navigation Banner */}
+      <header className="fixed top-0 right-0 left-0 z-50 border-b border-[#E2C275]/15 bg-[#040508]/88 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
           <button
             onClick={() => jumpTo('home')}
+            onMouseEnter={() => soundEngine.hover()}
             className="group flex min-h-[48px] items-center gap-2.5 text-left"
             aria-label="Go to top"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-sm border border-[#E2C275]/60 bg-[#E2C275]/10 font-display text-sm font-bold text-[#E2C275] transition group-hover:bg-[#E2C275] group-hover:text-black">
-              P
-            </span>
-            <span className="font-mono-tech text-xs font-medium uppercase tracking-[0.2em] text-white transition group-hover:text-[#E2C275]">
-              Pavan<span className="text-white/45">.dev</span>
+            <img
+              src="/logo-pg.png"
+              alt="Pavan Gowda S PG Monogram"
+              width={36}
+              height={36}
+              className="h-9 w-9 object-contain drop-shadow-[0_0_8px_rgba(226,194,117,0.22)] transition duration-150 group-hover:scale-105 group-hover:drop-shadow-[0_0_16px_rgba(226,194,117,0.55)]"
+            />
+            <span className="font-mono-tech text-xs font-semibold uppercase tracking-[0.22em] text-white transition group-hover:text-[#F7DDA0]">
+              Pavan<span className="text-[#E2C275]/65">.dev</span>
             </span>
           </button>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => jumpTo(item.id)}
-                className={`relative rounded-full px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.16em] transition focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E2C275] ${
-                  activeNav === item.id ? 'text-[#E2C275]' : 'text-[#9aa2b6] hover:text-white'
-                }`}
-              >
-                {item.label}
-                {activeNav === item.id && (
-                  <span className="absolute right-3 bottom-0 left-3 h-[1.5px] bg-[#E2C275]" />
-                )}
-              </button>
-            ))}
+          {/* Machined Obsidian Capsule Nav Rail */}
+          <nav
+            aria-label="Main"
+            className="hidden items-center gap-1 rounded-full border border-[#E2C275]/18 bg-[#0b0c11]/90 p-1 shadow-[inset_0_2px_8px_rgba(0,0,0,0.88),0_1px_0_rgba(226,194,117,0.08)] md:flex"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => jumpTo(item.id)}
+                  onMouseEnter={() => soundEngine.hover()}
+                  className={`group relative flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono-tech text-[11px] font-medium uppercase tracking-[0.14em] transition-all duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E2C275] ${
+                    isActive
+                      ? 'border-[#E2C275]/60 bg-gradient-to-b from-[#282115] to-[#14110b] text-[#FFF0C2] shadow-[0_0_16px_rgba(226,194,117,0.2),inset_0_1px_0_rgba(255,244,214,0.3)]'
+                      : 'border-transparent text-[#a3aab8] hover:border-[#E2C275]/28 hover:bg-[#171512] hover:text-[#F7DDA0]'
+                  }`}
+                >
+                  <span
+                    className={`h-1 w-1 rotate-45 transition-all duration-150 ${
+                      isActive
+                        ? 'bg-[#E2C275] opacity-100 shadow-[0_0_6px_rgba(226,194,117,0.9)]'
+                        : 'bg-[#E2C275]/50 opacity-0 group-hover:opacity-100'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2">
+            {/* Tactile Audio Toggle Pill with Live Equalizer Indicator */}
             <button
               onClick={() => setSoundOn(soundEngine.toggle())}
+              onMouseEnter={() => soundEngine.hover()}
               aria-label={soundOn ? 'Mute interface audio' : 'Enable interface audio'}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border transition ${
+              className={`flex h-10 items-center gap-2 rounded-full border px-3 font-mono-tech text-[10px] font-medium uppercase tracking-[0.16em] transition-all duration-150 ${
                 soundOn
-                  ? 'border-[#E2C275] bg-[#E2C275]/15 text-[#E2C275]'
-                  : 'border-white/15 bg-white/[0.04] text-white/75 hover:border-white/40 hover:text-white'
+                  ? 'border-[#E2C275]/80 bg-gradient-to-b from-[#272013] to-[#12100b] text-[#FFF0C2] shadow-[0_0_18px_rgba(226,194,117,0.28),inset_0_1px_0_rgba(255,244,214,0.35)]'
+                  : 'border-white/15 bg-[#0b0c11] text-[#b4bac7] hover:border-[#E2C275]/45 hover:text-[#F7DDA0]'
               }`}
             >
-              {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              {soundOn ? (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 text-[#E2C275]" />
+                  <span className="hidden lg:inline">Sound On</span>
+                </>
+              ) : (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" />
+                  <span className="hidden lg:inline">Sound</span>
+                </>
+              )}
             </button>
 
             <button
               onClick={() => jumpTo('contact')}
+              onMouseEnter={() => soundEngine.hover()}
               data-cursor="ZOOM"
-              className="hidden min-h-[40px] items-center rounded-full bg-[#E2C275] px-4 py-1.5 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-[#040508] transition hover:bg-[#F7DDA0] sm:inline-flex"
+              className="group hidden min-h-[40px] items-center gap-1.5 rounded-full border border-[#FFF0C2]/40 bg-gradient-to-b from-[#F3DCA0] via-[#E2C275] to-[#B89245] px-4 py-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-[0.14em] text-[#050608] shadow-[0_0_18px_rgba(226,194,117,0.28),inset_0_1px_0_rgba(255,250,235,0.8)] transition-all duration-150 hover:-translate-y-[1px] hover:shadow-[0_0_26px_rgba(226,194,117,0.5),inset_0_1px_0_rgba(255,250,235,0.95)] active:translate-y-0 sm:inline-flex"
             >
-              Connect
+              <span>Connect</span>
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
 
             {/* Mobile architectural drawer trigger (48x48px hit area) */}

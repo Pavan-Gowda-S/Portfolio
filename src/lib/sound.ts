@@ -1,70 +1,55 @@
 import { mechanicalAudio } from '../audio/mechanicalAudio';
 
-// Subtle Web Audio synthesizer inspired by lusion.co / igloo.inc (zero external MP3 files!)
+/**
+ * Unified portfolio sound facade — Machined Obsidian & Antique Brass Sanctuary.
+ * Zero external audio files; synthesized live via Web Audio API.
+ */
 class SoundEngine {
-  private ctx: AudioContext | null = null;
   public enabled = false;
 
   public toggle(): boolean {
     if (!this.enabled) {
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!AudioCtx) return false;
-        this.ctx = new AudioCtx();
-      }
-      if (this.ctx.state === 'suspended') {
-        void this.ctx.resume();
-      }
       this.enabled = true;
       mechanicalAudio.setEnabled(true);
-      this.ping(520, 0.08, 0.045);
+      // Immediately play rich harmonic bronze bell chime so the user hears it turn on
+      mechanicalAudio.playWelcomeChime();
     } else {
+      mechanicalAudio.playKeyThock(0.04);
       this.enabled = false;
       mechanicalAudio.setEnabled(false);
     }
     return this.enabled;
   }
 
-  public ping(freq = 440, duration = 0.06, gainLevel = 0.03) {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + duration);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(gainLevel, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+  public hover(): void {
+    mechanicalAudio.playHoverTick();
   }
 
-  public boom() {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(160, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.32);
+  public nav(stepIndex = 0): void {
+    mechanicalAudio.playNavBell(stepIndex);
   }
 
-  /** Subtle damped mechanical keyboard switch thock (delegates to procedural engine) */
-  public thock() {
+  public ping(freq = 520, duration = 0.08, gainLevel = 0.12): void {
+    if (!this.enabled) return;
+    // Delegate crisp UI chimes through the audible mechanical engine
+    void freq;
+    void duration;
+    void gainLevel;
+    mechanicalAudio.playDetentTick();
+  }
+
+  public boom(): void {
+    if (!this.enabled) return;
+    mechanicalAudio.playKeyThock(0.03);
+  }
+
+  /** Satisfying tactile mechanical keyboard switch thock */
+  public thock(): void {
     mechanicalAudio.playKeyThock(0.08);
   }
 
-  /** Ultra-crisp brass detent ping for chakra snaps, vernier ticks & split-flaps */
-  public detent() {
+  /** Crisp brass detent tick for chakra snaps, vernier ticks & split-flaps */
+  public detent(): void {
     mechanicalAudio.playDetentTick();
   }
 }
