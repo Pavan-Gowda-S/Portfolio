@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 interface MosaicTile {
   tx: number;
@@ -266,6 +267,8 @@ export function HeroCubePortrait({ photoSrc, startFormation }: HeroCubePortraitP
       pointer.py = -9999;
     };
     const triggerScatter = () => {
+      sanctumAudio.playPortraitScatter();
+      window.setTimeout(() => sanctumAudio.playPortraitReassemble(), 620);
       for (const t of tiles) {
         const a = Math.random() * Math.PI * 2;
         const kick = 14 + Math.random() * 34;

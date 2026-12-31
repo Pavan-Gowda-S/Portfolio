@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -430,6 +431,13 @@ export function GeometrySplitSection() {
       if (sIdx !== lastStage) {
         lastStage = sIdx;
         setStageIdx(sIdx);
+        if (sIdx === 2) sanctumAudio.playVaultUnlock();
+        else if (sIdx === 3) sanctumAudio.playLotusApexOpen();
+        else if (sIdx === 4 || sIdx === 5) sanctumAudio.playSanctuaryDoorsOpen();
+      }
+      if (Math.abs(targetProgressRef.current - smoothProgressRef.current) > 0.002) {
+        const angVel = ((targetProgressRef.current - smoothProgressRef.current) * 360) / Math.max(0.016, dt);
+        sanctumAudio.updateChakraRotation(angVel * 0.25, p * 360);
       }
       if (curPct !== lastPct) {
         lastPct = curPct;

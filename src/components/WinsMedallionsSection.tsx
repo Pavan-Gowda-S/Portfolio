@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
-import { soundEngine } from '../lib/sound';
+import { sanctumAudio } from '../lib/sound';
 
 /** Mechanical Split-Flap Character Tile */
 function SplitFlapTile({ ch, flipped, delay }: { ch: string; flipped: boolean; delay: number }) {
@@ -80,12 +80,12 @@ function AwardPlinth({
       className="group relative flex flex-col pt-12"
       onMouseEnter={() => {
         setFlipped(true);
-        soundEngine.thock();
+        sanctumAudio.playMedallionFlip();
       }}
       onMouseLeave={() => setFlipped(false)}
       onClick={() => {
         setFlipped((v) => !v);
-        soundEngine.thock();
+        sanctumAudio.playMedallionFlip();
       }}
     >
       {/* 3D Rotating Antique-Gold Medallion hovering above the ingot pedestal */}
@@ -206,6 +206,13 @@ export function WinsMedallionsSection() {
     return () => io.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!flapsOpen) return;
+    [0, 90, 180, 270, 360].forEach((d) => {
+      window.setTimeout(() => sanctumAudio.playSplitFlapClack(), d);
+    });
+  }, [flapsOpen]);
+
   return (
     <section
       ref={sectionRef}
@@ -298,7 +305,7 @@ export function WinsMedallionsSection() {
             {PORTFOLIO_DATA.additionalHackathons.map((h, i) => (
               <div
                 key={h.event}
-                onMouseEnter={() => soundEngine.thock()}
+                onMouseEnter={() => sanctumAudio.playTokenTick()}
                 className="group flex min-w-[240px] flex-1 snap-start items-center gap-3.5 rounded-[10px] border border-[#A6894B]/30 bg-[#0b0c10] p-3.5 transition-all duration-150 hover:border-[#E2C275]/75 hover:bg-[#13110d] hover:shadow-[0_0_20px_rgba(226,194,117,0.18)]"
               >
                 {/* Engraved circular gold token */}

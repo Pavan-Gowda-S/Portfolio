@@ -2,9 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, Menu, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowUpRight, Menu, VolumeX, X } from 'lucide-react';
 import { PORTFOLIO_DATA, type ProjectItem } from './data/portfolio';
-import { soundEngine } from './lib/sound';
+import { soundEngine, sanctumAudio } from './lib/sound';
 import { usePerformanceTier } from './perf/PerformanceProvider';
 import { Preloader } from './components/Preloader';
 import { CustomCursor } from './components/CustomCursor';
@@ -77,6 +77,21 @@ export default function App() {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).get('perf') === '1';
   }, []);
+
+  // Sync quality tier, auto-unlock AudioContext on first gesture, and reflect state in Navbar equalizer
+  useEffect(() => {
+    sanctumAudio.setQualityTier(perf.tier);
+  }, [perf.tier]);
+
+  useEffect(() => {
+    const unsub = sanctumAudio.subscribe(setSoundOn);
+    sanctumAudio.installAutoUnlock();
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    sanctumAudio.setSectionMood(activeNav);
+  }, [activeNav]);
 
   const lenisRef = useRef<Lenis | null>(null);
   const loopLockRef = useRef(false);
@@ -336,7 +351,12 @@ export default function App() {
             >
               {soundOn ? (
                 <>
-                  <Volume2 className="h-3.5 w-3.5 text-[#E2C275]" />
+                  <span className="flex h-3.5 items-end gap-[2px]" aria-hidden="true">
+                    <span className="sanctum-eq-bar h-full w-[2px] rounded-full bg-[#E2C275]" style={{ animationDelay: '0ms' }} />
+                    <span className="sanctum-eq-bar h-full w-[2px] rounded-full bg-[#FFF0C2]" style={{ animationDelay: '180ms' }} />
+                    <span className="sanctum-eq-bar h-full w-[2px] rounded-full bg-[#E2C275]" style={{ animationDelay: '340ms' }} />
+                    <span className="sanctum-eq-bar h-full w-[2px] rounded-full bg-[#A6894B]" style={{ animationDelay: '120ms' }} />
+                  </span>
                   <span className="hidden lg:inline">Sound On</span>
                 </>
               ) : (

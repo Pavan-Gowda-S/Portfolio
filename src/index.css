@@ -159,6 +159,17 @@ body {
   animation-play-state: paused;
 }
 
+/* Sanctum Acoustics live 4-bar antique-gold equalizer */
+@keyframes sanctum-eq {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+
+.sanctum-eq-bar {
+  transform-origin: bottom center;
+  animation: sanctum-eq 0.9s ease-in-out infinite;
+}
+
 /* Odometer vertical spin */
 @keyframes pulse-glow {
   0%, 100% { opacity: 0.6; transform: scale(1); }

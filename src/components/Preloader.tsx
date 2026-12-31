@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 interface PreloaderProps {
   onDone: () => void;
@@ -102,11 +103,15 @@ export function Preloader({ onDone }: PreloaderProps) {
 
       const nextStage = Math.min(STAGES.length - 1, Math.floor((clamped / 100) * STAGES.length));
       setStageIdx((prev) => (prev === nextStage ? prev : nextStage));
+      if (intVal > 0 && intVal % 20 === 0) {
+        sanctumAudio.playLoadingTick(clamped / 100);
+      }
 
       if (clamped < 100) {
         raf = requestAnimationFrame(tick);
       } else if (!doneRef.current) {
         doneRef.current = true;
+        sanctumAudio.playLoadingComplete();
         setTimeout(() => {
           setExiting(true);
           setTimeout(onDone, 620);

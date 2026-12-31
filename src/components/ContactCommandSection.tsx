@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, Check, ExternalLink } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { GithubIcon, LinkedinIcon, XIcon } from './BrandIcons';
-import { soundEngine } from '../lib/sound';
+import { soundEngine, sanctumAudio } from '../lib/sound';
 
 const INTENTS = ['HACKATHON', 'INTERNSHIP', 'COLLABORATION', 'JUST SAY HI'] as const;
 type IntentType = (typeof INTENTS)[number];
@@ -197,6 +197,7 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
       document.execCommand('copy');
       document.body.removeChild(el);
     }
+    sanctumAudio.playCopySuccess();
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2400);
   };
@@ -204,7 +205,7 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!sender.trim() || !brief.trim()) return;
-    soundEngine.thock();
+    sanctumAudio.playDispatchTransmit();
     setSubmitted(true);
   };
 

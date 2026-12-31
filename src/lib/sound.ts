@@ -1,57 +1,55 @@
-import { mechanicalAudio } from '../audio/mechanicalAudio';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 /**
- * Unified portfolio sound facade — Machined Obsidian & Antique Brass Sanctuary.
- * Zero external audio files; synthesized live via Web Audio API.
+ * Unified portfolio sound facade — delegates to Sanctum Acoustics DSP Engine.
+ * Zero external audio files; 100% procedural Web Audio API.
  */
 class SoundEngine {
-  public enabled = false;
+  public get enabled(): boolean {
+    return sanctumAudio.enabled;
+  }
+
+  public set enabled(val: boolean) {
+    if (val) {
+      void sanctumAudio.enableWithSound(false);
+    } else {
+      sanctumAudio.muteSilently();
+    }
+  }
 
   public toggle(): boolean {
-    if (!this.enabled) {
-      this.enabled = true;
-      mechanicalAudio.setEnabled(true);
-      // Immediately play rich harmonic bronze bell chime so the user hears it turn on
-      mechanicalAudio.playWelcomeChime();
-    } else {
-      mechanicalAudio.playKeyThock(0.04);
-      this.enabled = false;
-      mechanicalAudio.setEnabled(false);
-    }
-    return this.enabled;
+    // Synchronously start toggle promise inside user gesture handler
+    const willEnable = !sanctumAudio.enabled;
+    void sanctumAudio.toggle();
+    return willEnable;
   }
 
   public hover(): void {
-    mechanicalAudio.playHoverTick();
+    sanctumAudio.playHoverTick();
   }
 
   public nav(stepIndex = 0): void {
-    mechanicalAudio.playNavBell(stepIndex);
+    sanctumAudio.playTouchClick();
+    sanctumAudio.playProjectLock(stepIndex);
   }
 
-  public ping(freq = 520, duration = 0.08, gainLevel = 0.12): void {
-    if (!this.enabled) return;
-    // Delegate crisp UI chimes through the audible mechanical engine
-    void freq;
+  public ping(freq = 520, duration = 0.08, gainLevel = 0.08): void {
     void duration;
-    void gainLevel;
-    mechanicalAudio.playDetentTick();
+    sanctumAudio.playDetentTick(Math.max(800, Math.min(3400, freq * 3.2)), Math.min(0.12, gainLevel));
   }
 
   public boom(): void {
-    if (!this.enabled) return;
-    mechanicalAudio.playKeyThock(0.03);
+    sanctumAudio.playKeyPress(0, true);
   }
 
-  /** Satisfying tactile mechanical keyboard switch thock */
-  public thock(): void {
-    mechanicalAudio.playKeyThock(0.08);
+  public thock(keyIndex = 0, isWide = false): void {
+    sanctumAudio.playKeyPress(keyIndex, isWide);
   }
 
-  /** Crisp brass detent tick for chakra snaps, vernier ticks & split-flaps */
   public detent(): void {
-    mechanicalAudio.playDetentTick();
+    sanctumAudio.playDetentTick();
   }
 }
 
 export const soundEngine = new SoundEngine();
+export { sanctumAudio };

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
-import { soundEngine } from '../lib/sound';
+import { sanctumAudio } from '../lib/sound';
 
 const YEARS = [2025, 2026, 2027, 2028, 2029] as const;
 
@@ -93,13 +93,13 @@ function FolioPlate({
         role="button"
         tabIndex={0}
         onClick={() => {
-          soundEngine.thock();
+          sanctumAudio.playFolioOpen();
           onToggle();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            soundEngine.thock();
+            sanctumAudio.playFolioOpen();
             onToggle();
           }
         }}
@@ -280,7 +280,7 @@ export function JourneyChronometerSection() {
                     key={yr}
                     type="button"
                     onClick={() => {
-                      soundEngine.thock();
+                      sanctumAudio.playVernierTick(idx);
                       setProgress(idx / (YEARS.length - 1));
                     }}
                     className={`min-h-[44px] flex-1 rounded-[7px] font-mono-tech text-[11px] font-semibold tracking-[0.1em] transition-all duration-150 ${
@@ -302,7 +302,7 @@ export function JourneyChronometerSection() {
                 setDragging(true);
                 e.currentTarget.setPointerCapture(e.pointerId);
                 updateFromPointer(e.clientY);
-                soundEngine.thock();
+                sanctumAudio.playVernierTick(activeYearIdx);
               }}
               onPointerMove={(e) => {
                 if (!dragging) return;
@@ -343,7 +343,7 @@ export function JourneyChronometerSection() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      soundEngine.thock();
+                      sanctumAudio.playVernierTick(idx);
                       setProgress(idx / (YEARS.length - 1));
                     }}
                     className={`relative z-10 font-mono-tech text-[11px] font-semibold tracking-[0.14em] transition-all duration-150 ${

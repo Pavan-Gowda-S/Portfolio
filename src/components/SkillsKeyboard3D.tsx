@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 import {
   BrainCircuit,
   Eye,
@@ -210,6 +211,7 @@ function BigSquareKeycap({
         onPointerUp={() => setHovered(false)}
         onPointerCancel={() => setHovered(false)}
         onClick={() => {
+          sanctumAudio.playKeyLock();
           onToggleLock(item.label);
         }}
         aria-pressed={locked}

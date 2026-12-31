@@ -4,6 +4,7 @@ import { PORTFOLIO_DATA } from '../data/portfolio';
 import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 interface LoopParticle {
   sx: number; // start x (PAVAN.DEV wordmark coordinate)
@@ -295,6 +296,7 @@ export function InfiniteLoopBridge({
       // Single normalized progress p (0.0 -> 1.0) across the 150vh runway
       const runway = Math.max(1, section.offsetHeight - vh);
       const p = clamp01(-rect.top / runway);
+      sanctumAudio.updateLoopBridgeAudio(p);
       if (onBridgeProgress) onBridgeProgress(p);
 
       // Beat 1: Wordmark rises to center & ignites antique gold (#E2C275) rim glow

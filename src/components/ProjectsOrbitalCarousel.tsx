@@ -7,6 +7,7 @@ import { soundEngine } from '../lib/sound';
 import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -235,12 +236,16 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
         perfRegistry.markLoopActive('projects-carousel');
         currentAngleRef.current += diff * (1 - Math.exp(-9.0 * dt));
         setAngleDeg(currentAngleRef.current);
+        sanctumAudio.updateProjectTurn(diff * 2.5);
 
         const norm = Math.min(
           COUNT - 1,
           Math.max(0, Math.round(-currentAngleRef.current / STEP_DEG))
         );
-        setActiveIndex(norm);
+        setActiveIndex((prev) => {
+          if (prev !== norm) sanctumAudio.playProjectLock(norm);
+          return norm;
+        });
       } else {
         perfRegistry.markLoopIdle('projects-carousel');
         if (currentAngleRef.current !== targetAngleRef.current) {

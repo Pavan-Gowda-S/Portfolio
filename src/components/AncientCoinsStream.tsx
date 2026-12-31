@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
+import { sanctumAudio } from '../audio/SanctumAudioEngine';
 
 interface CoinParticle {
   // Base parametric position along the diagonal stream (t in 0..1)
@@ -383,6 +384,11 @@ export function AncientCoinsStream() {
       );
       lastMouseWorld.copy(smoothMouseWorld);
       const pSpeed = Math.min(18, pointerVel.length());
+      if (pointerActive && pSpeed > 2.2) {
+        sanctumAudio.playCoinTouch();
+      } else if (Math.random() < 0.008) {
+        sanctumAudio.playCoinAmbientClink();
+      }
 
       // Move cursor light + soft volumetric halo (dims gently when idle!)
       cursorLight.position.set(smoothMouseWorld.x, smoothMouseWorld.y, 2.15);
