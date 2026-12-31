@@ -9,7 +9,7 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || perf.isMobileViewport || perf.tier === 3 || perf.reducedMotion) return;
+    if (!host || perf.isMobileViewport) return;
 
     const scene = new THREE.Scene();
     const w = host.clientWidth || 104;
@@ -181,12 +181,17 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
   return (
     <div
       ref={hostRef}
-      className={`pointer-events-none fixed top-16 bottom-0 z-[18] hidden w-[98px] transition-opacity duration-300 xl:block 2xl:w-[118px] ${
+      className={`pointer-events-none fixed top-16 bottom-0 z-[28] hidden w-[78px] transition-opacity duration-300 md:block lg:w-[98px] 2xl:w-[118px] ${
         side === 'left'
-          ? 'left-0 [mask-image:linear-gradient(to_right,black_74%,transparent_100%)]'
-          : 'right-0 [mask-image:linear-gradient(to_left,black_74%,transparent_100%)]'
+          ? 'left-0 [mask-image:linear-gradient(to_right,black_76%,transparent_100%)]'
+          : 'right-0 [mask-image:linear-gradient(to_left,black_76%,transparent_100%)]'
       }`}
-      style={{ opacity: 0.66 }}
+      style={{
+        opacity: 0.72,
+        backgroundImage: 'url(/hoysala-pillar.jpg)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
+      }}
       aria-hidden="true"
     />
   );
@@ -202,9 +207,9 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
 export function HoysalaPillars() {
   return (
     <>
-      {/* Slim lightweight CSS architectural side rails on mobile (< 1280px, zero JS/WebGL!) */}
+      {/* Slim lightweight CSS architectural side rails on mobile (< 768px, zero JS/WebGL!) */}
       <div
-        className="pointer-events-none fixed top-16 bottom-0 left-0 z-[18] w-3 opacity-35 xl:hidden"
+        className="pointer-events-none fixed top-16 bottom-0 left-0 z-[28] w-4 opacity-50 md:hidden"
         style={{
           backgroundImage: 'url(/hoysala-pillar.jpg)',
           backgroundSize: '180% auto',
@@ -216,7 +221,7 @@ export function HoysalaPillars() {
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none fixed top-16 right-0 bottom-0 z-[18] w-3 opacity-35 xl:hidden"
+        className="pointer-events-none fixed top-16 right-0 bottom-0 z-[28] w-4 opacity-50 md:hidden"
         style={{
           backgroundImage: 'url(/hoysala-pillar.jpg)',
           backgroundSize: '180% auto',
