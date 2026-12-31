@@ -1,4 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
+import { perfRegistry } from '../perf/perfRegistry';
+import { useInViewport } from '../perf/useInViewport';
 
 interface MosaicTile {
   tx: number;
@@ -73,6 +76,10 @@ export function HeroCubePortrait({ photoSrc, startFormation }: HeroCubePortraitP
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const startTimeRef = useRef<number>(0);
   const startedRef = useRef<boolean>(false);
+  const perf = usePerformanceTier();
+  const isActive = useInViewport(canvasRef, { rootMargin: '150px 0px' });
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
 
   useEffect(() => {
     if (startFormation && !startedRef.current) {
@@ -111,7 +118,7 @@ export function HeroCubePortrait({ photoSrc, startFormation }: HeroCubePortraitP
     const buildScene = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, perf.maxDpr);
       cw = Math.max(320, parent.clientWidth);
       ch = Math.max(520, parent.clientHeight);
       canvas.width = Math.floor(cw * dpr);
@@ -271,14 +278,24 @@ export function HeroCubePortrait({ photoSrc, startFormation }: HeroCubePortraitP
 
     const onDoubleClick = () => triggerScatter();
     const onPandaScatter = () => triggerScatter();
+    const onTapScatter = (e: PointerEvent) => {
+      if (perf.isTouch || e.pointerType === 'touch') triggerScatter();
+    };
 
     window.addEventListener('resize', onResize);
     window.addEventListener('mousemove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
     canvas.addEventListener('dblclick', onDoubleClick);
+    canvas.addEventListener('pointerdown', onTapScatter);
     window.addEventListener('pavan:scatter-portrait', onPandaScatter);
 
     const draw = (now: number) => {
+      if (!isActiveRef.current) {
+        perfRegistry.markLoopIdle('hero-particles');
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      perfRegistry.markLoopActive('hero-particles');
       ctx.clearRect(0, 0, cw, ch);
 
       const bg = ctx.createRadialGradient(cw * 0.5, ch * 0.4, 50, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.72);
@@ -398,13 +415,15 @@ export function HeroCubePortrait({ photoSrc, startFormation }: HeroCubePortraitP
 
     return () => {
       cancelAnimationFrame(raf);
+      perfRegistry.markLoopIdle('hero-particles');
       window.removeEventListener('resize', onResize);
       window.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseleave', onLeave);
       canvas.removeEventListener('dblclick', onDoubleClick);
+      canvas.removeEventListener('pointerdown', onTapScatter);
       window.removeEventListener('pavan:scatter-portrait', onPandaScatter);
     };
-  }, [photoSrc]);
+  }, [photoSrc, perf.maxDpr, perf.isTouch]);
 
   return (
     <canvas

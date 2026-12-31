@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
+import { perfRegistry } from '../perf/perfRegistry';
 
 function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const perf = usePerformanceTier();
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || perf.isMobileViewport || perf.tier === 3 || perf.reducedMotion) return;
 
     const scene = new THREE.Scene();
     const w = host.clientWidth || 104;
@@ -17,15 +20,17 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: perf.antialias,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxDpr));
     renderer.setSize(w, h);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     host.appendChild(renderer.domElement);
+    const id = `hoysala-pillar-${side}`;
+    perfRegistry.registerRenderer(id, renderer);
 
     const loader = new THREE.TextureLoader();
     const colorMap = loader.load('/hoysala-pillar.jpg');
@@ -42,7 +47,7 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
     normalMap.repeat.set(3, 1.45);
 
     // Tall 3D cylindrical temple pillar wrapping Pavan's EXACT uploaded Hoysala carving!
-    const geo = new THREE.CylinderGeometry(0.95, 0.95, 9.6, 64, 1, true);
+    const geo = new THREE.CylinderGeometry(0.95, 0.95, 9.6, perf.geometrySegments, 1, true);
     const mat = new THREE.MeshStandardMaterial({
       map: colorMap,
       normalMap,
@@ -120,6 +125,12 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
     let raf = 0;
 
     const animate = () => {
+      raf = requestAnimationFrame(animate);
+      if (document.hidden) {
+        perfRegistry.markLoopIdle(id);
+        return;
+      }
+      perfRegistry.markLoopActive(id);
       const t = clock.getElapsedTime();
 
       // Mirrored 3D rotation driven by scroll up/down + slow alive breathing turn
@@ -145,13 +156,14 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
       }
 
       renderer.render(scene, camera);
-      raf = requestAnimationFrame(animate);
     };
 
     raf = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(raf);
+      perfRegistry.markLoopIdle(id);
+      perfRegistry.unregisterRenderer(id);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('resize', onResize);
@@ -164,7 +176,7 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [side]);
+  }, [side, perf.isMobileViewport, perf.tier, perf.reducedMotion, perf.maxDpr, perf.antialias, perf.geometrySegments]);
 
   return (
     <div
@@ -190,6 +202,31 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
 export function HoysalaPillars() {
   return (
     <>
+      {/* Slim lightweight CSS architectural side rails on mobile (< 1280px, zero JS/WebGL!) */}
+      <div
+        className="pointer-events-none fixed top-16 bottom-0 left-0 z-[18] w-3 opacity-35 xl:hidden"
+        style={{
+          backgroundImage: 'url(/hoysala-pillar.jpg)',
+          backgroundSize: '180% auto',
+          backgroundPosition: 'center top',
+          backgroundRepeat: 'repeat-y',
+          maskImage: 'linear-gradient(to right, black 55%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to right, black 55%, transparent 100%)',
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none fixed top-16 right-0 bottom-0 z-[18] w-3 opacity-35 xl:hidden"
+        style={{
+          backgroundImage: 'url(/hoysala-pillar.jpg)',
+          backgroundSize: '180% auto',
+          backgroundPosition: 'center top',
+          backgroundRepeat: 'repeat-y',
+          maskImage: 'linear-gradient(to left, black 55%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to left, black 55%, transparent 100%)',
+        }}
+        aria-hidden="true"
+      />
       <CarvedPillarSide side="left" />
       <CarvedPillarSide side="right" />
     </>

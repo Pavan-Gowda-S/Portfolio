@@ -148,7 +148,14 @@ function AwardPlinth({
             {badge}
           </span>
           <span className="font-mono-tech text-[8.5px] uppercase tracking-[0.16em] text-[#9e8e6a]">
-            {flipped ? 'FLIPPED ↻' : 'HOVER 3D'}
+            {flipped ? (
+              'FLIPPED ↻'
+            ) : (
+              <>
+                <span className="sm:hidden">TAP MEDALLION TO FLIP</span>
+                <span className="hidden sm:inline">HOVER 3D</span>
+              </>
+            )}
           </span>
         </div>
 
@@ -230,7 +237,7 @@ export function WinsMedallionsSection() {
         </div>
 
         {/* 2. Top Mechanical Split-Flap Stats Bar */}
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {PORTFOLIO_DATA.metrics.map((m, mIdx) => {
             const chars = m.value.toUpperCase().split('');
             return (

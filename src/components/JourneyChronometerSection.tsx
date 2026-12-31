@@ -271,7 +271,31 @@ export function JourneyChronometerSection() {
               aria-hidden="true"
             />
 
-            {/* Vertical Brass Ruler Housing */}
+            {/* Mobile Horizontal Brass Vernier Bar (< lg) */}
+            <div className="flex w-full items-center justify-between gap-1 rounded-[10px] border border-[#E2C275]/55 bg-gradient-to-r from-[#17140e] via-[#0c0d10] to-[#17140e] p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.85),inset_0_0_12px_rgba(226,194,117,0.1)] lg:hidden">
+              {YEARS.map((yr, idx) => {
+                const isCurrent = idx === activeYearIdx;
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.thock();
+                      setProgress(idx / (YEARS.length - 1));
+                    }}
+                    className={`min-h-[44px] flex-1 rounded-[7px] font-mono-tech text-[11px] font-semibold tracking-[0.1em] transition-all duration-150 ${
+                      isCurrent
+                        ? 'border border-[#E2C275] bg-[#E2C275]/20 text-[#fff0c2] shadow-[0_0_16px_rgba(226,194,117,0.35)]'
+                        : 'text-[#8c7e5d] hover:text-[#E2C275]'
+                    }`}
+                  >
+                    {yr}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Vertical Brass Ruler Housing (Desktop) */}
             <div
               ref={trackRef}
               onPointerDown={(e) => {
@@ -285,7 +309,7 @@ export function JourneyChronometerSection() {
                 updateFromPointer(e.clientY);
               }}
               onPointerUp={() => setDragging(false)}
-              className="relative flex h-[300px] w-[74px] cursor-ns-resize select-none flex-col items-center justify-between rounded-[10px] border border-[#E2C275]/55 bg-gradient-to-b from-[#17140e] via-[#0c0d10] to-[#17140e] py-5 shadow-[0_18px_40px_rgba(0,0,0,0.88),inset_0_0_16px_rgba(226,194,117,0.12)] sm:h-[340px]"
+              className="relative hidden h-[340px] w-[74px] cursor-ns-resize select-none flex-col items-center justify-between rounded-[10px] border border-[#E2C275]/55 bg-gradient-to-b from-[#17140e] via-[#0c0d10] to-[#17140e] py-5 shadow-[0_18px_40px_rgba(0,0,0,0.88),inset_0_0_16px_rgba(226,194,117,0.12)] lg:flex"
               role="slider"
               aria-label="Timeline Vernier Chronometer"
               aria-valuemin={2025}

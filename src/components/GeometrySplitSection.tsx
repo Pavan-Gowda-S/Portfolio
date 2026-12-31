@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
+import { perfRegistry } from '../perf/perfRegistry';
+import { useInViewport } from '../perf/useInViewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -88,6 +91,10 @@ export function GeometrySplitSection() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const glimpseCanvasRef = useRef<HTMLCanvasElement>(null);
+  const perf = usePerformanceTier();
+  const isActive = useInViewport(sectionRef, { rootMargin: '150px 0px' });
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
   const [stageIdx, setStageIdx] = useState(0);
   const [pct, setPct] = useState(0);
 
@@ -121,16 +128,17 @@ export function GeometrySplitSection() {
     if (!host) return;
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: perf.antialias,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxDpr));
     renderer.setClearColor(0x000000, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.16;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
+    perfRegistry.registerRenderer('hoysala-chakra', renderer);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
@@ -265,6 +273,12 @@ export function GeometrySplitSection() {
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
+      if (!isActiveRef.current) {
+        perfRegistry.markLoopIdle('hoysala-chakra');
+        lastTime = now;
+        return;
+      }
+      perfRegistry.markLoopActive('hoysala-chakra');
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tSec = now * 0.001;
@@ -358,9 +372,9 @@ export function GeometrySplitSection() {
       accent.position.set(mx * 2.0 + 0.3, my * 1.8 + 0.3, 2.0);
       accent.intensity = 0.45 + scrollPulseRef.current * 0.9 + active * 3.8;
 
-      // Crisp localized chromatic RGB edge-glimpse trail (oryzo.ai style, only under moving cursor!)
+      // Crisp localized chromatic RGB edge-glimpse trail (skipped on Tier 3 to save fill-rate!)
       const gc = glimpseCanvasRef.current;
-      if (gc) {
+      if (gc && perf.postProcessing !== 'none') {
         const gCtx = gc.getContext('2d');
         const cw = host.clientWidth || window.innerWidth;
         const ch = host.clientHeight || window.innerHeight;
@@ -426,6 +440,8 @@ export function GeometrySplitSection() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      perfRegistry.markLoopIdle('hoysala-chakra');
+      perfRegistry.unregisterRenderer('hoysala-chakra');
       window.removeEventListener('resize', resize);
       [tex1, tex2, tex3, tex4, tex5, tex6, norm1, norm6].forEach((t) => t.dispose());
       scene.traverse((obj) => {
@@ -438,7 +454,7 @@ export function GeometrySplitSection() {
       renderer.dispose();
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement);
     };
-  }, []);
+  }, [perf.maxDpr, perf.antialias, perf.postProcessing]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

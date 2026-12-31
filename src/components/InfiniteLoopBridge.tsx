@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
+import { perfRegistry } from '../perf/perfRegistry';
+import { useInViewport } from '../perf/useInViewport';
 
 interface LoopParticle {
   sx: number; // start x (PAVAN.DEV wordmark coordinate)
@@ -100,7 +103,11 @@ export function InfiniteLoopBridge({
   onNavSwitch,
   onBridgeProgress,
 }: InfiniteLoopBridgeProps) {
+  const perf = usePerformanceTier();
   const sectionRef = useRef<HTMLElement>(null);
+  const isActive = useInViewport(sectionRef, { rootMargin: '150px 0px' });
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
@@ -116,6 +123,7 @@ export function InfiniteLoopBridge({
   const lastUiRef = useRef(-1);
 
   useEffect(() => {
+    if (!perf.enableSilentLoopWrap || perf.loopParticleCount === 0) return;
     const section = sectionRef.current;
     const canvas = canvasRef.current;
     if (!section || !canvas) return;
@@ -207,7 +215,7 @@ export function InfiniteLoopBridge({
     const buildParticles = () => {
       const parent = canvas.parentElement;
       if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, perf.maxDpr);
       cw = Math.max(320, parent.clientWidth);
       ch = Math.max(420, parent.clientHeight);
       canvas.width = Math.floor(cw * dpr);
@@ -216,7 +224,7 @@ export function InfiniteLoopBridge({
 
       const wordPts = sampleWordmarkPoints(cw, ch);
       const portPts = samplePortraitTargets(cw, ch);
-      const count = PARTICLE_COUNT;
+      const count = perf.loopParticleCount || PARTICLE_COUNT;
       const next: LoopParticle[] = [];
 
       for (let i = 0; i < count; i++) {
@@ -258,11 +266,16 @@ export function InfiniteLoopBridge({
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (!isActiveRef.current) {
+        perfRegistry.markLoopIdle('loop-bridge');
+        return;
+      }
       const rect = section.getBoundingClientRect();
       const vh = window.innerHeight || 1;
 
       // Reset wrap lock cleanly once back near the top of the page
       if (window.scrollY < vh * 0.9) {
+        perfRegistry.markLoopIdle('loop-bridge');
         wrappedRef.current = false;
         if (lastNavRef.current !== null) {
           lastNavRef.current = null;
@@ -274,8 +287,10 @@ export function InfiniteLoopBridge({
 
       // Skip heavy canvas work while far above the loop bridge
       if (rect.top > vh * 1.25 || rect.bottom < -vh * 0.25) {
+        perfRegistry.markLoopIdle('loop-bridge');
         return;
       }
+      perfRegistry.markLoopActive('loop-bridge');
 
       // Single normalized progress p (0.0 -> 1.0) across the 150vh runway
       const runway = Math.max(1, section.offsetHeight - vh);
@@ -369,9 +384,30 @@ export function InfiniteLoopBridge({
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      perfRegistry.markLoopIdle('loop-bridge');
       window.removeEventListener('resize', buildParticles);
     };
-  }, [onWrapToTop, onNavSwitch, onBridgeProgress]);
+  }, [onWrapToTop, onNavSwitch, onBridgeProgress, perf.enableSilentLoopWrap, perf.loopParticleCount, perf.maxDpr]);
+
+  // Tier 3 / Reduced Motion: lightweight architectural Return to Sanctum seal (ZERO canvas mounted!)
+  if (!perf.enableSilentLoopWrap || perf.loopParticleCount === 0) {
+    return (
+      <section
+        ref={sectionRef}
+        id="loop-bridge"
+        className="flex flex-col items-center justify-center border-t border-[#E2C275]/15 bg-[#090a0d] px-4 py-16 text-center"
+      >
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full border border-[#E2C275]/55 bg-[#0D0E12] px-6 py-3 font-mono-tech text-xs font-semibold uppercase tracking-[0.2em] text-[#E2C275] transition active:translate-y-0.5 hover:border-[#F7DDA0] hover:bg-[#E2C275]/10"
+        >
+          <ArrowUp className="h-4 w-4" />
+          Return to Sanctum
+        </button>
+      </section>
+    );
+  }
 
   const decodedName = scrambleText(PORTFOLIO_DATA.identity.name, uiDecode, decodeTick);
   const decodedHeadline = scrambleText(PORTFOLIO_DATA.identity.headline, uiDecode, decodeTick);
@@ -381,13 +417,13 @@ export function InfiniteLoopBridge({
     <section
       ref={sectionRef}
       id="loop-bridge"
-      className="relative h-[150vh] w-full bg-[#090a0d]"
+      className={`relative w-full bg-[#090a0d] ${perf.isMobileViewport ? 'h-[100dvh]' : 'h-[150vh]'}`}
       aria-hidden="true"
     >
-      {/* Pinned 100vh stage matching exact viewport dimensions of Hero */}
+      {/* Pinned 100dvh stage matching exact viewport dimensions of Hero */}
       <div
         ref={stageRef}
-        className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden bg-[linear-gradient(180deg,#090a0d_0%,#05060a_50%,#010103_100%)] pt-24 pb-10 will-change-transform sm:pb-12"
+        className="h-screen-dvh sticky top-0 flex w-full flex-col justify-between overflow-hidden bg-[linear-gradient(180deg,#090a0d_0%,#05060a_50%,#010103_100%)] pt-24 pb-10 will-change-transform sm:pb-12"
       >
         {/* Beat 1: Ascending Monumental PAVAN.DEV Wordmark */}
         <div

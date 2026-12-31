@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
+import { perfRegistry } from '../perf/perfRegistry';
+import { useInViewport } from '../perf/useInViewport';
 
 interface CoinParticle {
   // Base parametric position along the diagonal stream (t in 0..1)
@@ -95,22 +98,27 @@ function createGlowSpriteTexture(): THREE.CanvasTexture {
  */
 export function AncientCoinsStream() {
   const hostRef = useRef<HTMLDivElement>(null);
+  const perf = usePerformanceTier();
+  const isActive = useInViewport(hostRef, { rootMargin: '150px 0px' });
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: perf.antialias,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxDpr));
     renderer.setClearColor(0x050505, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.86;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
+    perfRegistry.registerRenderer('about-coins', renderer);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x050505, 0.062);
@@ -178,7 +186,9 @@ export function AncientCoinsStream() {
     const elephantTex = loadPair('coin-elephant');
 
     // === REAL 3D BEVELED GEOMETRIES ===
-    const roundGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.088, 32, 1, false);
+    const perTypeCount = perf.tier === 1 ? 80 : perf.tier === 2 ? 48 : 24;
+    const roundSegs = Math.max(12, perf.geometrySegments);
+    const roundGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.088, roundSegs, 1, false);
     // Align cylinder flat face toward +Z so coins show carvings toward viewer cleanly
     roundGeo.rotateX(Math.PI / 2);
 
@@ -225,23 +235,23 @@ export function AncientCoinsStream() {
       {
         geo: roundGeo,
         mat: makeRoundMaterials(lionTex, 0xc89632, 0.92, 0.28),
-        count: 80,
+        count: perTypeCount,
       },
       {
         geo: squareGeo,
         // ExtrudeGeometry groups: [0] front/back caps, [1] chamfered sides
         mat: [silverFaceMat, silverRimMat],
-        count: 80,
+        count: perTypeCount,
       },
       {
         geo: roundGeo,
         mat: makeRoundMaterials(lotusTex, 0xd4a442, 0.90, 0.31),
-        count: 80,
+        count: perTypeCount,
       },
       {
         geo: roundGeo,
         mat: makeRoundMaterials(elephantTex, 0x6f5539, 0.85, 0.42),
-        count: 80,
+        count: perTypeCount,
       },
     ];
 
@@ -351,6 +361,12 @@ export function AncientCoinsStream() {
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
+      if (!isActiveRef.current) {
+        perfRegistry.markLoopIdle('about-coins');
+        lastTime = now;
+        return;
+      }
+      perfRegistry.markLoopActive('about-coins');
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
@@ -464,6 +480,8 @@ export function AncientCoinsStream() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      perfRegistry.markLoopIdle('about-coins');
+      perfRegistry.unregisterRenderer('about-coins');
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', resize);
       roundGeo.dispose();
@@ -482,7 +500,7 @@ export function AncientCoinsStream() {
       renderer.dispose();
       if (renderer.domElement.parentNode === host) host.removeChild(renderer.domElement);
     };
-  }, []);
+  }, [perf.tier, perf.maxDpr, perf.antialias, perf.geometrySegments]);
 
   return (
     <div

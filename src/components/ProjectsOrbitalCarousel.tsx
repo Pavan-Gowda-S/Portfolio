@@ -4,6 +4,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_DATA, type ProjectItem } from '../data/portfolio';
 import { soundEngine } from '../lib/sound';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
+import { perfRegistry } from '../perf/perfRegistry';
+import { useInViewport } from '../perf/useInViewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -145,11 +148,17 @@ const STEP_DEG = 360 / COUNT; // 90 deg per card
 const MAX_ROT = -STEP_DEG * (COUNT - 1); // -270 deg for 0 -> 1 scroll progress
 
 export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCarouselProps) {
+  const perf = usePerformanceTier();
   const sectionRef = useRef<HTMLElement>(null);
+  const mobileRailRef = useRef<HTMLDivElement>(null);
+  const isActive = useInViewport(sectionRef, { rootMargin: '150px 0px' });
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
   const triggerRef = useRef<ScrollTrigger | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [angleDeg, setAngleDeg] = useState(0);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [mobileAngle, setMobileAngle] = useState(0);
 
   // Unified target/current angle driven by ScrollTrigger + drag + click
   const targetAngleRef = useRef(0);
@@ -213,11 +222,17 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
 
     const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
+      if (!isActiveRef.current) {
+        perfRegistry.markLoopIdle('projects-carousel');
+        lastTime = now;
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
       const diff = targetAngleRef.current - currentAngleRef.current;
       if (Math.abs(diff) > 0.015) {
+        perfRegistry.markLoopActive('projects-carousel');
         currentAngleRef.current += diff * (1 - Math.exp(-9.0 * dt));
         setAngleDeg(currentAngleRef.current);
 
@@ -226,18 +241,24 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
           Math.max(0, Math.round(-currentAngleRef.current / STEP_DEG))
         );
         setActiveIndex(norm);
-      } else if (currentAngleRef.current !== targetAngleRef.current) {
-        currentAngleRef.current = targetAngleRef.current;
-        setAngleDeg(currentAngleRef.current);
-        const norm = Math.min(
-          COUNT - 1,
-          Math.max(0, Math.round(-currentAngleRef.current / STEP_DEG))
-        );
-        setActiveIndex(norm);
+      } else {
+        perfRegistry.markLoopIdle('projects-carousel');
+        if (currentAngleRef.current !== targetAngleRef.current) {
+          currentAngleRef.current = targetAngleRef.current;
+          setAngleDeg(currentAngleRef.current);
+          const norm = Math.min(
+            COUNT - 1,
+            Math.max(0, Math.round(-currentAngleRef.current / STEP_DEG))
+          );
+          setActiveIndex(norm);
+        }
       }
     };
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      perfRegistry.markLoopIdle('projects-carousel');
+    };
   }, []);
 
   // Keyboard navigation when pinned section is active
@@ -290,6 +311,149 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
     setTilt({ rx: 0, ry: 0 });
   };
 
+  const scrollMobileTo = (idx: number) => {
+    const clamped = ((idx % COUNT) + COUNT) % COUNT;
+    const rail = mobileRailRef.current;
+    soundEngine.detent();
+    if (rail) {
+      const target = (rail.scrollWidth - rail.clientWidth) * (clamped / Math.max(1, COUNT - 1));
+      rail.scrollTo({ left: target, behavior: 'smooth' });
+    }
+    setActiveIndex(clamped);
+  };
+
+  if (perf.isMobileViewport) {
+    return (
+      <section
+        id="projects"
+        ref={sectionRef}
+        className="relative overflow-x-clip bg-[#040508] py-20"
+        aria-label="Featured Projects swipe-snap mobile carousel with rotating Hoysala chakra"
+      >
+        <div className="mx-auto max-w-xl px-5 text-center">
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.26em] text-[#C8A96B]">
+            ◆ 03 // SELECTED BUILDS
+          </div>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white">
+            Featured{' '}
+            <span className="font-serif-accent font-normal italic text-[#E2C275]">Projects</span>
+          </h2>
+          <p className="mt-2 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#9aa2b6]">
+            Swipe to rotate · 0{activeIndex + 1} / 0{COUNT}
+          </p>
+        </div>
+
+        {/* Horizontal Swipe-Snap Deck (cards peek at edges!) */}
+        <div
+          ref={mobileRailRef}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const max = Math.max(1, el.scrollWidth - el.clientWidth);
+            const p = el.scrollLeft / max;
+            setMobileAngle(-p * 270);
+            const idx = Math.min(COUNT - 1, Math.max(0, Math.round(p * (COUNT - 1))));
+            if (idx !== activeIndex) setActiveIndex(idx);
+          }}
+          className="no-scrollbar relative z-20 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4"
+          style={{ scrollPaddingInline: '24px', WebkitOverflowScrolling: 'touch' }}
+        >
+          {PROJECTS.map((project, idx) => (
+            <button
+              key={project.id}
+              type="button"
+              onClick={() => {
+                soundEngine.boom();
+                onSelectProject(project);
+              }}
+              className={`flex w-[84%] shrink-0 snap-center flex-col justify-between rounded-2xl border p-5 text-left transition ${
+                idx === activeIndex
+                  ? 'border-[#E2C275]/80 bg-[#0b0d12]/95'
+                  : 'border-white/15 bg-[#090b10]/85 opacity-80'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E2C275]">
+                    {project.index} // BUILD
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 text-[#E2C275]" />
+                </div>
+                <h3 className="mt-3 font-display text-2xl font-bold text-white">{project.title}</h3>
+                <p className="mt-1 font-serif-accent text-base italic text-[#E2C275]">
+                  {project.tagline}
+                </p>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#c6ccdc]">
+                  {project.description}
+                </p>
+                <div className="mt-4 h-32">
+                  <ProjectPreviewThumb id={project.id} />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#E2C275]">
+                <span>Dive into case study →</span>
+                <span>{project.liveDemo ? 'GitHub · Live' : 'GitHub'}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Synced Rotating Hoysala Chakra Pedestal beneath mobile deck */}
+        <div
+          className="pointer-events-none relative mx-auto -mt-12 h-[220px] w-[220px] opacity-85"
+          style={{ perspective: '900px' }}
+          aria-hidden="true"
+        >
+          <div
+            className="h-full w-full rounded-full border-2 border-[#E2C275]/75"
+            style={{
+              transform: `rotateX(72deg) rotateZ(${mobileAngle}deg)`,
+              backgroundImage: 'url(/mandala/stage1.jpg)',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              filter: 'brightness(0.76) sepia(0.28)',
+              boxShadow: '0 0 42px rgba(226,194,117,0.38)',
+            }}
+          />
+        </div>
+
+        {/* 48x48px touch arrows + gold diamond dots */}
+        <div className="relative z-30 -mt-10 flex items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={() => scrollMobileTo(activeIndex - 1)}
+            aria-label="Previous project"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-[#E2C275]/50 bg-[#0D0E12] text-[#E2C275]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="flex items-center gap-2.5">
+            {PROJECTS.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-label={`Project ${p.index}`}
+                onClick={() => scrollMobileTo(i)}
+                className={`h-3 w-3 rotate-45 border transition ${
+                  i === activeIndex
+                    ? 'scale-110 border-[#F7DDA0] bg-[#E2C275]'
+                    : 'border-[#E2C275]/45 bg-transparent'
+                }`}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => scrollMobileTo(activeIndex + 1)}
+            aria-label="Next project"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-[#E2C275]/50 bg-[#0D0E12] text-[#E2C275]"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       id="projects"
@@ -298,7 +462,7 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
       aria-label="Featured Projects pinned 3D orbital carousel with rotating Hoysala chakra turntable"
     >
       {/* Sticky full-viewport pinned stage with top navbar clearance */}
-      <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden bg-[#040508] pt-20 pb-6 sm:pt-24 sm:pb-8">
+      <div className="h-screen-dvh sticky top-0 flex w-full flex-col justify-between overflow-hidden bg-[#040508] pt-20 pb-6 sm:pt-24 sm:pb-8">
         {/* Warm radial spotlight pool beneath the active center card */}
         <div
           className="pointer-events-none absolute top-[62%] left-1/2 z-[2] h-[520px] w-[960px] -translate-x-1/2 -translate-y-1/2 rounded-full"

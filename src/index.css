@@ -29,8 +29,38 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Dynamic viewport height helper (prevents mobile URL-bar jump/clipping) */
+.h-screen-dvh {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.min-h-screen-dvh {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Anti-iOS auto-zoom rule on Contact form inputs */
+@media (max-width: 767px) {
+  #contact input,
+  #contact textarea,
+  #contact select {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+/* Clean hidden scrollbar utility for mobile horizontal swipe-snap rails */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

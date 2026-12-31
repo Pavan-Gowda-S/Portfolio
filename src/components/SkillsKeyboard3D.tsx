@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   BrainCircuit,
   Eye,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { SkillBrandIcon } from './SkillBrandIcons';
 import { soundEngine } from '../lib/sound';
+import { useInViewport } from '../perf/useInViewport';
 
 interface KeyDef {
   label: string;
@@ -66,8 +67,16 @@ const DECK_3: WideDef[] = [
   { label: 'Hackathon Collaboration', icon: Users },
 ];
 
-/** Reusable recessed front-lip marquee running ONLY that keyboard deck's own skills */
-function DeckMarquee({ items, reverse = false }: { items: string[]; reverse?: boolean }) {
+/** Reusable recessed front-lip marquee running ONLY that keyboard deck's own skills (pauses offscreen!) */
+function DeckMarquee({
+  items,
+  reverse = false,
+  active = true,
+}: {
+  items: string[];
+  reverse?: boolean;
+  active?: boolean;
+}) {
   const repeated = [...items, ...items, ...items];
   return (
     <div
@@ -81,7 +90,10 @@ function DeckMarquee({ items, reverse = false }: { items: string[]; reverse?: bo
     >
       <div
         className="animate-marquee-left flex w-max gap-8 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[#dbe0ec]/85 group-hover:[animation-play-state:paused]"
-        style={reverse ? { animationDirection: 'reverse' } : undefined}
+        style={{
+          ...(reverse ? { animationDirection: 'reverse' } : {}),
+          animationPlayState: active ? 'running' : 'paused',
+        }}
       >
         {repeated.map((item, i) => (
           <span key={`${item}-${i}`} className="flex items-center gap-8 whitespace-nowrap">
@@ -188,12 +200,20 @@ function BigSquareKeycap({
           soundEngine.thock();
         }}
         onMouseLeave={() => setHovered(false)}
-        onClick={() => {
+        onPointerDown={() => {
+          setHovered(true);
           soundEngine.thock();
+          if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+            navigator.vibrate?.(10);
+          }
+        }}
+        onPointerUp={() => setHovered(false)}
+        onPointerCancel={() => setHovered(false)}
+        onClick={() => {
           onToggleLock(item.label);
         }}
         aria-pressed={locked}
-        className="relative flex h-[116px] w-[126px] flex-col items-center justify-center rounded-[11px] border px-2 transition-[transform,box-shadow,border-color,background] duration-[90ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[126px] sm:w-[140px]"
+        className="relative flex min-h-[96px] w-full flex-col items-center justify-center rounded-[11px] border px-2 transition-[transform,box-shadow,border-color,background] duration-[90ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[126px] sm:w-[140px]"
         style={{
           transform: pressed ? 'translateY(9px)' : 'translateY(0px)',
           borderColor: pressed ? 'rgba(247,221,160,0.95)' : 'rgba(255,255,255,0.16)',
@@ -317,6 +337,8 @@ function BigWideKeycap({
 }
 
 export function SkillsKeyboard3D() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const isActive = useInViewport(sectionRef, { rootMargin: '150px 0px' });
   const [lockedKey, setLockedKey] = useState<string | null>(null);
 
   const toggleLock = (label: string) => {
@@ -328,6 +350,7 @@ export function SkillsKeyboard3D() {
 
   return (
     <section
+      ref={sectionRef}
       id="skills"
       className="relative overflow-hidden border-t border-white/[0.06] bg-[#040508] py-24 sm:py-28"
       aria-label="Stack and Capabilities large sculpted 3D mechanical keyboard"
@@ -397,7 +420,7 @@ export function SkillsKeyboard3D() {
             }}
           >
             <div className="p-4 sm:p-6">
-              <div className="flex flex-wrap justify-center gap-3 rounded-2xl bg-[#060608] p-3.5 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] sm:gap-3.5 sm:p-5">
+              <div className="grid grid-cols-3 gap-2.5 rounded-2xl bg-[#060608] p-3 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] sm:flex sm:flex-wrap sm:justify-center sm:gap-3.5 sm:p-5">
                 {DECK_1.map((key) => (
                   <BigSquareKeycap
                     key={key.label}
@@ -408,7 +431,7 @@ export function SkillsKeyboard3D() {
                 ))}
               </div>
             </div>
-            <DeckMarquee items={DECK_1.map((k) => k.label)} />
+            <DeckMarquee items={DECK_1.map((k) => k.label)} active={isActive} />
           </div>
         </div>
 
@@ -431,7 +454,7 @@ export function SkillsKeyboard3D() {
             }}
           >
             <div className="p-4 sm:p-6">
-              <div className="flex flex-wrap justify-center gap-3 rounded-2xl bg-[#060608] p-3.5 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] sm:gap-3.5 sm:p-5">
+              <div className="grid grid-cols-3 gap-2.5 rounded-2xl bg-[#060608] p-3 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] sm:flex sm:flex-wrap sm:justify-center sm:gap-3.5 sm:p-5">
                 {DECK_2.map((key) => (
                   <BigSquareKeycap
                     key={key.label}
@@ -442,7 +465,7 @@ export function SkillsKeyboard3D() {
                 ))}
               </div>
             </div>
-            <DeckMarquee items={DECK_2.map((k) => k.label)} reverse />
+            <DeckMarquee items={DECK_2.map((k) => k.label)} reverse active={isActive} />
           </div>
         </div>
 
@@ -465,7 +488,7 @@ export function SkillsKeyboard3D() {
             }}
           >
             <div className="p-4 sm:p-6">
-              <div className="flex flex-wrap gap-3 rounded-2xl bg-[#060608] p-3.5 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] sm:gap-3.5 sm:p-5">
+              <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#060608] p-3 shadow-[inset_0_4px_14px_rgba(0,0,0,0.95)] sm:flex sm:flex-wrap sm:gap-3.5 sm:p-5">
                 {DECK_3.map((key) => (
                   <BigWideKeycap
                     key={key.label}
@@ -478,7 +501,7 @@ export function SkillsKeyboard3D() {
             </div>
 
             {/* Integrated recessed ticker marquee strip running ONLY Deck 03 core approaches */}
-            <DeckMarquee items={DECK_3.map((k) => k.label)} />
+            <DeckMarquee items={DECK_3.map((k) => k.label)} active={isActive} />
           </div>
         </div>
       </div>

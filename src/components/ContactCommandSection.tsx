@@ -106,8 +106,15 @@ function CommandKeycap({
     onMouseDown: () => {
       setActive(true);
       soundEngine.thock();
+      navigator.vibrate?.(10);
     },
     onMouseUp: () => setActive(false),
+    onPointerDown: () => {
+      setActive(true);
+      navigator.vibrate?.(10);
+    },
+    onPointerUp: () => setActive(false),
+    onPointerCancel: () => setActive(false),
   };
 
   return (
@@ -286,10 +293,10 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
           </p>
         </div>
 
-        {/* 2. Dual Side-by-Side Consoles */}
+        {/* 2. Dual Side-by-Side Consoles (Command Deck first on mobile) */}
         <div className="reveal-up mt-12 grid items-stretch gap-6 lg:grid-cols-2 lg:gap-7">
-          {/* === LEFT CONSOLE: DIRECT DISPATCH === */}
-          <div className="flex flex-col">
+          {/* === LEFT CONSOLE (Desktop) / SECOND (Mobile): DIRECT DISPATCH === */}
+          <div className="order-2 flex flex-col lg:order-1">
             <div className="relative flex flex-1 flex-col rounded-[14px] border border-[#E2C275]/28 bg-gradient-to-b from-[#111217] to-[#0b0c10] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(226,194,117,0.18)] sm:p-6">
               <Rivet className="top-3 left-3" />
               <Rivet className="top-3 right-3" />
@@ -397,8 +404,8 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
             </div>
           </div>
 
-          {/* === RIGHT CONSOLE: 5-KEY 3D MECHANICAL COMMAND DECK === */}
-          <div className="flex flex-col">
+          {/* === RIGHT CONSOLE (Desktop) / FIRST (Mobile): 5-KEY 3D MECHANICAL COMMAND DECK === */}
+          <div className="order-1 flex flex-col lg:order-2">
             <div className="relative flex flex-1 flex-col justify-between rounded-[14px] border border-[#E2C275]/28 bg-gradient-to-b from-[#131419] to-[#0a0b0f] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(226,194,117,0.16)] sm:p-6">
               <Rivet className="top-3 left-3" />
               <Rivet className="top-3 right-3" />

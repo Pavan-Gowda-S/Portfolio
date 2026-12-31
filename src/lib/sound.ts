@@ -1,3 +1,5 @@
+import { mechanicalAudio } from '../audio/mechanicalAudio';
+
 // Subtle Web Audio synthesizer inspired by lusion.co / igloo.inc (zero external MP3 files!)
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -14,9 +16,11 @@ class SoundEngine {
         void this.ctx.resume();
       }
       this.enabled = true;
+      mechanicalAudio.setEnabled(true);
       this.ping(520, 0.08, 0.045);
     } else {
       this.enabled = false;
+      mechanicalAudio.setEnabled(false);
     }
     return this.enabled;
   }
@@ -54,22 +58,14 @@ class SoundEngine {
     osc.stop(now + 0.32);
   }
 
-  /** Subtle damped mechanical keyboard switch thock */
+  /** Subtle damped mechanical keyboard switch thock (delegates to procedural engine) */
   public thock() {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const pitchJitter = 0.94 + Math.random() * 0.14;
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(195 * pitchJitter, now);
-    osc.frequency.exponentialRampToValueAtTime(68 * pitchJitter, now + 0.045);
-    gain.gain.setValueAtTime(0.055, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.06);
+    mechanicalAudio.playKeyThock(0.08);
+  }
+
+  /** Ultra-crisp brass detent ping for chakra snaps, vernier ticks & split-flaps */
+  public detent() {
+    mechanicalAudio.playDetentTick();
   }
 }
 
