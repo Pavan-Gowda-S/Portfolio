@@ -100,17 +100,24 @@ export default function App() {
   const handleWrapToTop = useCallback(() => {
     if (loopLockRef.current || selectedProject || !perf.enableSilentLoopWrap) return;
     loopLockRef.current = true;
+    sanctumAudio.updateLoopBridgeAudio(0);
     const lenis = lenisRef.current;
     if (lenis) {
+      // Clear any residual wheel momentum cleanly before instant wrap
+      lenis.stop();
       lenis.scrollTo(0, { immediate: true, force: true });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      lenis.start();
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
+    ScrollTrigger.update();
+    setLoopNavOverride(null);
     setActiveNav('home');
     setScrollPct(0);
     window.setTimeout(() => {
       loopLockRef.current = false;
-    }, 320);
+    }, 260);
   }, [selectedProject, perf.enableSilentLoopWrap]);
 
   const handleLoopNavSwitch = useCallback((sec: 'home' | 'contact' | null) => {

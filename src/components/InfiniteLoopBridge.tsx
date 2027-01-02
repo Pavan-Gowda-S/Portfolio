@@ -265,19 +265,55 @@ export function InfiniteLoopBridge({
     else img.onload = buildParticles;
     window.addEventListener('resize', buildParticles);
 
+    let lastTime = performance.now();
+    let smoothP = 0;
+
+    const resetVisuals = () => {
+      smoothP = 0;
+      ctx.clearRect(0, 0, cw, ch);
+      if (wordmarkRef.current) {
+        wordmarkRef.current.style.transform = 'translate3d(0, 26vh, 0) scale(0.94)';
+        wordmarkRef.current.style.opacity = '0.42';
+      }
+      if (wordmarkGlowRef.current) wordmarkGlowRef.current.style.opacity = '0';
+      if (stageRef.current) stageRef.current.style.transform = 'scale(1)';
+      if (pulseOverlayRef.current) pulseOverlayRef.current.style.opacity = '0';
+      if (heroUiRef.current) heroUiRef.current.style.opacity = '0';
+      if (bottomFadeRef.current) bottomFadeRef.current.style.opacity = '0';
+      lastUiRef.current = -1;
+      setUiDecode(0);
+    };
+
+    // Unconditional scroll-based re-arm: NEVER blocked by IntersectionObserver timing!
+    const onScrollReset = () => {
+      const vh = window.innerHeight || 1;
+      if (window.scrollY < vh * 0.85) {
+        if (wrappedRef.current) {
+          wrappedRef.current = false;
+          resetVisuals();
+        }
+        if (lastNavRef.current !== null) {
+          lastNavRef.current = null;
+          onNavSwitch(null);
+        }
+        sanctumAudio.updateLoopBridgeAudio(0);
+      }
+    };
+    window.addEventListener('scroll', onScrollReset, { passive: true });
+
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (!isActiveRef.current) {
-        perfRegistry.markLoopIdle('loop-bridge');
-        return;
-      }
-      const rect = section.getBoundingClientRect();
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
       const vh = window.innerHeight || 1;
 
-      // Reset wrap lock cleanly once back near the top of the page
-      if (window.scrollY < vh * 0.9) {
+      // Always re-arm cleanly once back near the top — even if isActiveRef is already false!
+      if (window.scrollY < vh * 0.85) {
         perfRegistry.markLoopIdle('loop-bridge');
-        wrappedRef.current = false;
+        if (wrappedRef.current) {
+          wrappedRef.current = false;
+          resetVisuals();
+        }
         if (lastNavRef.current !== null) {
           lastNavRef.current = null;
           onNavSwitch(null);
@@ -286,6 +322,13 @@ export function InfiniteLoopBridge({
         return;
       }
 
+      if (!isActiveRef.current) {
+        perfRegistry.markLoopIdle('loop-bridge');
+        return;
+      }
+
+      const rect = section.getBoundingClientRect();
+
       // Skip heavy canvas work while far above the loop bridge
       if (rect.top > vh * 1.25 || rect.bottom < -vh * 0.25) {
         perfRegistry.markLoopIdle('loop-bridge');
@@ -293,9 +336,18 @@ export function InfiniteLoopBridge({
       }
       perfRegistry.markLoopActive('loop-bridge');
 
-      // Single normalized progress p (0.0 -> 1.0) across the 150vh runway
+      // Single normalized progress p (0.0 -> 1.0) across the runway with silky exponential damping
       const runway = Math.max(1, section.offsetHeight - vh);
-      const p = clamp01(-rect.top / runway);
+      const rawP = clamp01(-rect.top / runway);
+
+      // Secondary re-arm if user scrolled back up above the wrap zone inside the bridge
+      if (rawP < 0.72 && wrappedRef.current) {
+        wrappedRef.current = false;
+      }
+
+      smoothP += (rawP - smoothP) * (1 - Math.exp(-11.0 * dt));
+      if (rawP >= 0.992) smoothP = 1;
+      const p = clamp01(smoothP);
       sanctumAudio.updateLoopBridgeAudio(p);
       if (onBridgeProgress) onBridgeProgress(p);
 
@@ -376,10 +428,17 @@ export function InfiniteLoopBridge({
         setDecodeTick((t) => t + 1);
       }
 
-      // Instant silent zero-flicker wrap back to top once p >= 0.985!
-      if (p >= 0.985 && !wrappedRef.current) {
+      // Instant silent zero-flicker wrap back to top once rawP or smoothed p completes!
+      if ((p >= 0.97 || rawP >= 0.985) && !wrappedRef.current) {
         wrappedRef.current = true;
         onWrapToTop();
+        // Reset smoothly on the following frame so next loop #2, #3, #N starts spotless
+        window.setTimeout(() => {
+          resetVisuals();
+          if (window.scrollY < vh * 0.85) {
+            wrappedRef.current = false;
+          }
+        }, 80);
       }
     };
 
@@ -387,6 +446,7 @@ export function InfiniteLoopBridge({
     return () => {
       cancelAnimationFrame(raf);
       perfRegistry.markLoopIdle('loop-bridge');
+      window.removeEventListener('scroll', onScrollReset);
       window.removeEventListener('resize', buildParticles);
     };
   }, [onWrapToTop, onNavSwitch, onBridgeProgress, perf.enableSilentLoopWrap, perf.loopParticleCount, perf.maxDpr]);
