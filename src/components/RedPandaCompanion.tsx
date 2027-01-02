@@ -296,11 +296,27 @@ export function RedPandaCompanion() {
       }
 
       const pos = samplePerimeter(s.t, vw, vh);
+      // Keep the panda clear of the Hero CTA buttons (Explore Projects / Contact) only
+      let drawX = pos.x;
+      let drawY = pos.y;
+      if (window.scrollY < vh * 0.85) {
+        const heroBtns = document.querySelectorAll<HTMLElement>('#home button');
+        const half = SIZE * 0.5;
+        for (const btn of heroBtns) {
+          const r = btn.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const overlapsX = drawX + half > r.left - 8 && drawX - half < r.right + 8;
+          const overlapsY = drawY + half > r.top - 8 && drawY - half < r.bottom + 8;
+          if (overlapsX && overlapsY) {
+            drawY = r.top - half - 10;
+          }
+        }
+      }
       // Butter-smooth corner rotation instead of abrupt snapping!
       s.angle = lerpAngle(s.angle, pos.angle, 0.14);
 
       if (rootRef.current) {
-        rootRef.current.style.transform = `translate3d(${pos.x - SIZE / 2}px, ${pos.y - SIZE / 2}px, 0)`;
+        rootRef.current.style.transform = `translate3d(${drawX - SIZE / 2}px, ${drawY - SIZE / 2}px, 0)`;
       }
 
       if (frameCount % 2 === 0) {

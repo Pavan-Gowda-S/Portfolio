@@ -542,28 +542,28 @@ export function Preloader({ onDone }: PreloaderProps) {
       <div className="flex items-end justify-between">
         <div className="flex items-baseline font-display font-bold leading-none tracking-tighter text-white">
           <span className="flex text-6xl sm:text-8xl md:text-9xl tabular-nums">
-            <span className="relative inline-block h-[1em] w-[0.62em] overflow-hidden">
+            <span className="relative inline-block h-[1.12em] w-[0.64em] overflow-hidden">
               <span ref={r0Ref} className="flex flex-col items-center will-change-transform">
                 {REEL_DIGITS.map((n, i) => (
-                  <span key={i} className="block h-[1em] leading-[1em]">
+                  <span key={i} className="block h-[1.12em] leading-[1.12em]">
                     {n}
                   </span>
                 ))}
               </span>
             </span>
-            <span className="relative inline-block h-[1em] w-[0.62em] overflow-hidden">
+            <span className="relative inline-block h-[1.12em] w-[0.64em] overflow-hidden">
               <span ref={r1Ref} className="flex flex-col items-center will-change-transform">
                 {REEL_DIGITS.map((n, i) => (
-                  <span key={i} className="block h-[1em] leading-[1em]">
+                  <span key={i} className="block h-[1.12em] leading-[1.12em]">
                     {n}
                   </span>
                 ))}
               </span>
             </span>
-            <span className="relative inline-block h-[1em] w-[0.62em] overflow-hidden">
+            <span className="relative inline-block h-[1.12em] w-[0.64em] overflow-hidden">
               <span ref={r2Ref} className="flex flex-col items-center will-change-transform">
                 {REEL_DIGITS.map((n, i) => (
-                  <span key={i} className="block h-[1em] leading-[1em]">
+                  <span key={i} className="block h-[1.12em] leading-[1.12em]">
                     {n}
                   </span>
                 ))}

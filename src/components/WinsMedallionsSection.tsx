@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_DATA } from '../data/portfolio';
 import { sanctumAudio } from '../lib/sound';
+import { usePerformanceTier } from '../perf/PerformanceProvider';
 
 /** Mechanical Split-Flap Character Tile */
 function SplitFlapTile({ ch, flipped, delay }: { ch: string; flipped: boolean; delay: number }) {
@@ -185,6 +186,7 @@ function AwardPlinth({
 const TOKEN_INITIALS = ['C×S', 'GAH', 'HIVE', "H'KP", 'OPR'] as const;
 
 export function WinsMedallionsSection() {
+  const perf = usePerformanceTier();
   const sectionRef = useRef<HTMLElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
   const [flapsOpen, setFlapsOpen] = useState(false);
@@ -239,7 +241,9 @@ export function WinsMedallionsSection() {
             Awards &amp; <span className="text-[#E2C275]">Hackathons</span>
           </h2>
           <p className="mt-3 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#9b9077]">
-            ← Hover medallions to rotate in 3D · Slide lower token tray to view all builds →
+            {perf.isTouch
+              ? '← Tap medallions to flip in 3D · Slide lower token tray to view all builds →'
+              : '← Hover medallions to rotate in 3D · Slide lower token tray to view all builds →'}
           </p>
         </div>
 

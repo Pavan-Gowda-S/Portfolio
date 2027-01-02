@@ -313,7 +313,7 @@ export const PORTFOLIO_DATA = {
   metrics: [
     { value: '3', label: 'Major Hackathon Recognitions' },
     { value: 'Top 10', label: 'In 3 Competitive Events' },
-    { value: '1,500+', label: 'Apps · Cashfree × Sarvam' },
+    { value: '1,500+', label: 'Applicants · Cashfree × Sarvam' },
     { value: '200+', label: 'Teams · Kodicon 6.0' },
   ],
 

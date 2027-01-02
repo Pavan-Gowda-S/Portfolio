@@ -207,7 +207,14 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || !sender.trim() || !brief.trim()) return;
-    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined;
+    const emailMatch = sender.trim().match(/[^\s@]+@[^\s@]+\.[^\s@]+/);
+    if (!emailMatch) {
+      setSubmitError('Please include a valid email address.');
+      return;
+    }
+    const accessKey =
+      (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined) ||
+      '60772300-b923-43e2-89ce-2ac0e8be780e';
     if (!accessKey) {
       setSubmitError('Form delivery is not configured yet. Please email directly.');
       return;
@@ -223,6 +230,7 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
           subject: `[PAVAN.DEV] ${intent} inquiry`,
           intent,
           name: sender.trim(),
+          email: emailMatch[0],
           message: brief.trim(),
         }),
       });
