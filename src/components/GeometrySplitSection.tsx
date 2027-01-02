@@ -7,6 +7,7 @@ import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
 import { sanctumAudio } from '../audio/SanctumAudioEngine';
 import { isWebGLAvailable } from '../lib/webgl';
+import { DEFAULT_CURSOR_MODE } from '../config/cursorConfig';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -414,6 +415,20 @@ export function GeometrySplitSection() {
             drawChannel(pt.x - ox - 4, pt.y - oy - 2, `rgba(255, 110, 48, ${a})`);
             drawChannel(pt.x, pt.y, `rgba(110, 255, 140, ${a * 0.85})`);
             drawChannel(pt.x + ox + 4, pt.y + oy + 2, `rgba(48, 232, 255, ${a * 0.78})`);
+
+            // Layered restrained prismatic rainbow fluid dispersion + subtle water caustic ring
+            if (DEFAULT_CURSOR_MODE === 'prismatic-water') {
+              const pHue = (tSec * 52 + i * 24) % 360;
+              drawChannel(pt.x + ox * 1.4, pt.y - oy * 0.9, `hsla(${pHue}, 76%, 68%, ${a * 0.55})`);
+              drawChannel(pt.x - ox * 0.8, pt.y + oy * 1.2, `hsla(${(pHue + 95) % 360}, 72%, 72%, ${a * 0.42})`);
+
+              const ripR = 26 + (1 - pt.life) * 68;
+              gCtx.strokeStyle = `hsla(${(pHue + 180) % 360}, 62%, 78%, ${a * 0.34})`;
+              gCtx.lineWidth = 1.05;
+              gCtx.beginPath();
+              gCtx.arc(pt.x, pt.y, ripR, 0, Math.PI * 2);
+              gCtx.stroke();
+            }
           }
           gCtx.globalCompositeOperation = 'source-over';
         }

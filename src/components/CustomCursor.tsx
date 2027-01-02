@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DEFAULT_CURSOR_MODE } from '../config/cursorConfig';
 
 interface Spark {
   x: number;
@@ -12,6 +13,24 @@ interface Spark {
   vRot: number;
   color: string;
   phase: number;
+}
+
+interface Ripple {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  life: number;
+  hue: number;
+}
+
+interface RibbonPoint {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  hue: number;
 }
 
 const SPARK_COLORS = ['#ffd275', '#22f3ff', '#4ef2b8', '#d2ff00', '#f5f9ff'] as const;
@@ -66,6 +85,11 @@ export function CustomCursor() {
     let raf = 0;
     let lastTime = performance.now();
     const sparks: Spark[] = [];
+    const ripples: Ripple[] = [];
+    const ribbon: RibbonPoint[] = [];
+    const isPrismatic = DEFAULT_CURSOR_MODE === 'prismatic-water';
+    let lastRippleAt = 0;
+    let prismHue = 190;
 
     const spawnSpark = (
       x: number,
@@ -124,6 +148,25 @@ export function CustomCursor() {
         }
         lastSpawnX = mx;
         lastSpawnY = my;
+
+        if (isPrismatic && !prefersReduced) {
+          prismHue = (prismHue + dist * 0.45) % 360;
+          ribbon.push({ x: mx, y: my, vx: dx, vy: dy, life: 1, hue: prismHue });
+          if (ribbon.length > 26) ribbon.shift();
+
+          const nowMs = performance.now();
+          if (dist > 14 && nowMs - lastRippleAt > 110 && ripples.length < 10) {
+            lastRippleAt = nowMs;
+            ripples.push({
+              x: mx,
+              y: my,
+              r: 6,
+              maxR: Math.min(72, 34 + dist * 0.7),
+              life: 1,
+              hue: prismHue,
+            });
+          }
+        }
       }
 
       const target = e.target as HTMLElement | null;
@@ -147,6 +190,9 @@ export function CustomCursor() {
       // Small restrained celebratory micro-spark burst on click
       for (let i = 0; i < 6; i++) {
         spawnSpark(e.clientX, e.clientY, 0, 0, true);
+      }
+      if (isPrismatic && !prefersReduced) {
+        ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 88, life: 1, hue: prismHue });
       }
     };
 
@@ -172,9 +218,74 @@ export function CustomCursor() {
         labelRef.current.style.transform = `translate3d(${lx + 18}px, ${ly + 14}px, 0)`;
       }
 
-      // Draw tiny shimmering square glitters
+      // Draw tiny shimmering square glitters (+ optional restrained prismatic water layer)
       if (ctx && canvas) {
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        if (isPrismatic && !prefersReduced) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+
+          // 1) Restrained prismatic rainbow fluid ribbon
+          for (let i = ribbon.length - 1; i >= 0; i--) {
+            const pt = ribbon[i];
+            pt.life -= dt * 2.4;
+            if (pt.life <= 0) {
+              ribbon.splice(i, 1);
+              continue;
+            }
+            if (i > 0) {
+              const prev = ribbon[i - 1];
+              const a = pt.life * 0.22;
+              const width = 2.0 + pt.life * 9.0;
+              ctx.strokeStyle = `hsla(${pt.hue}, 82%, 68%, ${a})`;
+              ctx.lineWidth = width;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(pt.x, pt.y);
+              ctx.stroke();
+
+              // Delicate offset secondary spectral refraction thread
+              ctx.strokeStyle = `hsla(${(pt.hue + 52) % 360}, 78%, 72%, ${a * 0.55})`;
+              ctx.lineWidth = width * 0.45;
+              ctx.beginPath();
+              ctx.moveTo(prev.x + 2, prev.y - 2);
+              ctx.lineTo(pt.x + 2, pt.y - 2);
+              ctx.stroke();
+            }
+          }
+
+          // 2) Subtle concentric seawater ripple rings
+          for (let i = ripples.length - 1; i >= 0; i--) {
+            const rp = ripples[i];
+            rp.life -= dt * 1.45;
+            if (rp.life <= 0) {
+              ripples.splice(i, 1);
+              continue;
+            }
+            const progress = 1 - rp.life;
+            const radius = rp.r + (rp.maxR - rp.r) * (1 - Math.pow(1 - progress, 2.2));
+            const alpha = rp.life * rp.life * 0.26;
+            ctx.strokeStyle = `hsla(${rp.hue}, 65%, 76%, ${alpha})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Faint inner caustic ring
+            if (radius > 16) {
+              ctx.strokeStyle = `hsla(${(rp.hue + 40) % 360}, 70%, 82%, ${alpha * 0.45})`;
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.arc(rp.x, rp.y, radius * 0.68, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          ctx.restore();
+        }
+
         for (let i = sparks.length - 1; i >= 0; i--) {
           const s = sparks[i];
           s.life += dt;
