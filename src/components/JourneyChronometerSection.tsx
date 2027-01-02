@@ -346,7 +346,7 @@ export function JourneyChronometerSection() {
                       sanctumAudio.playVernierTick(idx);
                       setProgress(idx / (YEARS.length - 1));
                     }}
-                    className={`relative z-10 font-mono-tech text-[11px] font-semibold tracking-[0.14em] transition-all duration-150 ${
+                    className={`relative z-10 inline-flex min-h-[24px] min-w-[24px] items-center justify-center font-mono-tech text-[11px] font-semibold tracking-[0.14em] transition-all duration-150 ${
                       isCurrent
                         ? 'scale-110 text-[#fff0c2] drop-shadow-[0_0_8px_rgba(226,194,117,0.9)]'
                         : 'text-[#8c7e5d] hover:text-[#E2C275]'

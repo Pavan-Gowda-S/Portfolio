@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { isWebGLAvailable } from '../lib/webgl';
 
 function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !isWebGLAvailable()) return;
 
     const scene = new THREE.Scene();
     const w = host.clientWidth || 104;
@@ -116,11 +117,13 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
     window.addEventListener('resize', onResize);
     onScroll();
 
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let raf = 0;
 
     const animate = () => {
-      const t = clock.getElapsedTime();
+      timer.update();
+      const t = Math.max(0, timer.getElapsed());
 
       // Mirrored 3D rotation driven by scroll up/down + slow alive breathing turn
       const dir = side === 'left' ? 1 : -1;
@@ -152,6 +155,7 @@ function CarvedPillarSide({ side }: { side: 'left' | 'right' }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      timer.dispose();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('resize', onResize);

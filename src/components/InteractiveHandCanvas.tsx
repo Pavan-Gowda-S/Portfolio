@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { isWebGLAvailable } from '../lib/webgl';
 
 /**
  * Idea #1: Addictive cursor-reactive articulated 3D hand holding a glowing polyhedral core.
@@ -11,7 +12,7 @@ export function InteractiveHandCanvas() {
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !isWebGLAvailable()) return;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, host.clientWidth / Math.max(1, host.clientHeight), 0.1, 100);
@@ -253,10 +254,12 @@ export function InteractiveHandCanvas() {
     window.addEventListener('resize', onResize);
 
     let raf = 0;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
 
     const animate = () => {
-      const t = clock.getElapsedTime();
+      timer.update();
+      const t = Math.max(0, timer.getElapsed());
       const tx = target.active ? target.x : Math.sin(t * 0.6) * 0.35;
       const ty = target.active ? target.y : Math.cos(t * 0.45) * 0.2;
 
@@ -305,6 +308,7 @@ export function InteractiveHandCanvas() {
 
     return () => {
       cancelAnimationFrame(raf);
+      timer.dispose();
       window.removeEventListener('mousemove', onMove);
       host.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('resize', onResize);

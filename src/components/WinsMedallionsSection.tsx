@@ -6,7 +6,7 @@ import { sanctumAudio } from '../lib/sound';
 function SplitFlapTile({ ch, flipped, delay }: { ch: string; flipped: boolean; delay: number }) {
   return (
     <span
-      className="relative inline-flex h-[46px] min-w-[26px] items-center justify-center overflow-hidden rounded-[4px] border border-[#E2C275]/25 bg-gradient-to-b from-[#1e1d1a] via-[#121216] to-[#1a1916] px-1 font-display text-2xl font-bold text-[#E2C275] shadow-[inset_0_1px_0_rgba(255,244,214,0.14),0_6px_12px_rgba(0,0,0,0.85)] transition-transform duration-500 ease-out sm:h-[52px] sm:min-w-[30px] sm:text-[28px]"
+      className="relative inline-flex h-[42px] min-w-[20px] items-center justify-center overflow-hidden rounded-[4px] border border-[#E2C275]/25 bg-gradient-to-b from-[#1e1d1a] via-[#121216] to-[#1a1916] px-0.5 font-display text-lg font-bold text-[#E2C275] shadow-[inset_0_1px_0_rgba(255,244,214,0.14),0_6px_12px_rgba(0,0,0,0.85)] transition-transform duration-500 ease-out sm:h-[52px] sm:min-w-[30px] sm:px-1 sm:text-[28px]"
       style={{
         transform: flipped ? 'rotateX(0deg)' : 'rotateX(-86deg)',
         transitionDelay: `${delay}ms`,
@@ -250,10 +250,10 @@ export function WinsMedallionsSection() {
             return (
               <div
                 key={m.label}
-                className="flex flex-col items-center justify-center rounded-[10px] border border-[#E2C275]/35 bg-gradient-to-b from-[#131418] to-[#0a0b0e] px-4 py-4 shadow-[0_14px_30px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(226,194,117,0.16)]"
+                className="flex flex-col items-center justify-center rounded-[10px] border border-[#E2C275]/35 bg-gradient-to-b from-[#131418] to-[#0a0b0e] px-2 py-4 shadow-[0_14px_30px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(226,194,117,0.16)] sm:px-4"
                 style={{ perspective: '600px' }}
               >
-                <div className="flex items-center justify-center gap-1">
+                <div className="flex items-center justify-center gap-0.5 sm:gap-1">
                   {chars.map((ch, cIdx) => (
                     <SplitFlapTile
                       key={`${m.label}-${cIdx}`}

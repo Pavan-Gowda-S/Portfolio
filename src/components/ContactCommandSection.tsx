@@ -176,6 +176,8 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
   const [intent, setIntent] = useState<IntentType>('HACKATHON');
   const [sender, setSender] = useState('');
   const [brief, setBrief] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [istTime, setIstTime] = useState(() => formatIST(new Date()));
@@ -202,11 +204,41 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
     window.setTimeout(() => setCopied(false), 2400);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sender.trim() || !brief.trim()) return;
-    sanctumAudio.playDispatchTransmit();
-    setSubmitted(true);
+    if (submitting || !sender.trim() || !brief.trim()) return;
+    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined;
+    if (!accessKey) {
+      setSubmitError('Form delivery is not configured yet. Please email directly.');
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: accessKey,
+          subject: `[PAVAN.DEV] ${intent} inquiry`,
+          intent,
+          name: sender.trim(),
+          message: brief.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { success?: boolean; message?: string } | null;
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.message || 'Unable to send right now. Please try again or email directly.');
+      }
+      sanctumAudio.playDispatchTransmit();
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Unable to send right now. Please try again or email directly.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Shadow-until-lit warm-gold cursor spotlight across monumental PAVAN.DEV wordmark
@@ -349,17 +381,24 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
                     onClick={() => {
                       soundEngine.thock();
                       setSubmitted(false);
+                      setSubmitError(null);
                       setSender('');
                       setBrief('');
                     }}
-                    className="mt-4 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#E2C275]/80 underline-offset-4 transition hover:text-[#fff0c2] hover:underline"
+                    className="mt-4 inline-flex min-h-[24px] items-center font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#E2C275]/80 underline-offset-4 transition hover:text-[#fff0c2] hover:underline"
                   >
                     + Send Another Transmission
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="mt-4 flex flex-1 flex-col gap-3">
+                  <input type="hidden" name="intent" value={intent} />
+                  <label htmlFor="contact-sender" className="sr-only">
+                    Your name and email
+                  </label>
                   <input
+                    id="contact-sender"
+                    name="sender"
                     type="text"
                     required
                     value={sender}
@@ -368,7 +407,12 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
                     aria-label="Your name and email"
                     className="w-full rounded-[8px] border border-white/10 bg-[#08090c] px-4 py-2.5 font-mono-tech text-[11px] tracking-[0.12em] text-[#f2ead8] placeholder-[#68645b] outline-none transition focus:border-[#E2C275]/65 focus:shadow-[0_0_0_1px_rgba(226,194,117,0.22)]"
                   />
+                  <label htmlFor="contact-message" className="sr-only">
+                    Short brief
+                  </label>
                   <textarea
+                    id="contact-message"
+                    name="message"
                     required
                     rows={4}
                     value={brief}
@@ -377,12 +421,21 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
                     aria-label="Short brief"
                     className="w-full flex-1 resize-none rounded-[8px] border border-white/10 bg-[#08090c] px-4 py-3 font-mono-tech text-[11px] leading-relaxed tracking-[0.12em] text-[#f2ead8] placeholder-[#68645b] outline-none transition focus:border-[#E2C275]/65 focus:shadow-[0_0_0_1px_rgba(226,194,117,0.22)]"
                   />
+                  {submitError && (
+                    <p
+                      role="alert"
+                      className="rounded-[8px] border border-red-400/35 bg-red-950/35 px-3 py-2 font-mono-tech text-[10px] leading-relaxed tracking-[0.08em] text-red-200"
+                    >
+                      {submitError}
+                    </p>
+                  )}
                   <button
                     type="submit"
+                    disabled={submitting}
                     data-cursor="SEND"
-                    className="group mt-1 flex w-full items-center justify-center gap-2 rounded-[9px] border border-[#E2C275]/65 bg-gradient-to-b from-[#232018] to-[#12110d] px-5 py-3 font-mono-tech text-[11.5px] font-semibold uppercase tracking-[0.2em] text-[#f4e4bd] shadow-[0_6px_18px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(247,221,160,0.35)] transition-all duration-150 hover:border-[#f7dda0] hover:shadow-[0_0_24px_rgba(226,194,117,0.35),inset_0_1px_0_rgba(255,240,194,0.5)] active:translate-y-[1px]"
+                    className="group mt-1 flex w-full items-center justify-center gap-2 rounded-[9px] border border-[#E2C275]/65 bg-gradient-to-b from-[#232018] to-[#12110d] px-5 py-3 font-mono-tech text-[11.5px] font-semibold uppercase tracking-[0.2em] text-[#f4e4bd] shadow-[0_6px_18px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(247,221,160,0.35)] transition-all duration-150 hover:border-[#f7dda0] hover:shadow-[0_0_24px_rgba(226,194,117,0.35),inset_0_1px_0_rgba(255,240,194,0.5)] active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <span>SEND TRANSMISSION</span>
+                    <span>{submitting ? 'SENDING...' : 'SEND TRANSMISSION'}</span>
                     <ArrowRight className="h-3.5 w-3.5 text-[#E2C275] transition-transform duration-150 group-hover:translate-x-1" />
                   </button>
                 </form>
@@ -442,7 +495,7 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
                               e.stopPropagation();
                               soundEngine.thock();
                             }}
-                            className="inline-flex items-center gap-0.5 text-[#E2C275] underline-offset-2 hover:text-[#fff1c9] hover:underline"
+                            className="inline-flex min-h-[24px] items-center gap-0.5 text-[#E2C275] underline-offset-2 hover:text-[#fff1c9] hover:underline"
                           >
                             OPEN MAIL
                             <ExternalLink className="h-2.5 w-2.5" />
@@ -526,7 +579,7 @@ export function ContactCommandSection({ onReturnTop }: { onReturnTop: () => void
                 onReturnTop();
               }}
               data-cursor="LOOP"
-              className="inline-flex items-center gap-1.5 text-[#E2C275]/85 transition hover:text-[#fff1c9]"
+              className="inline-flex min-h-[24px] items-center gap-1.5 text-[#E2C275]/85 transition hover:text-[#fff1c9]"
             >
               <ArrowUp className="h-3 w-3" />
               <span>SCROLL ↓ OR JUMP TO TOP</span>

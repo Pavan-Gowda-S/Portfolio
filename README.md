@@ -8,8 +8,8 @@
 An interactive WebGL & 3D architectural portfolio blending **ancient Hoysala temple craftsmanship** with **real-time Three.js engineering, GSAP scroll choreography, custom physics, and tactile UI**.
 
 [![Live Site](https://img.shields.io/badge/Live_Site-pavangowda.workers.dev-E2C275?style=for-the-badge&logo=cloudflare&logoColor=08090C)](https://pavangowda.pg0061375.workers.dev/)
-[![React](https://img.shields.io/badge/React-18+-111318?style=for-the-badge&logo=react&logoColor=E2C275)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5+-111318?style=for-the-badge&logo=typescript&logoColor=E2C275)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-111318?style=for-the-badge&logo=react&logoColor=E2C275)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-111318?style=for-the-badge&logo=typescript&logoColor=E2C275)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL-111318?style=for-the-badge&logo=threedotjs&logoColor=E2C275)](https://threejs.org/)
 [![GSAP](https://img.shields.io/badge/GSAP-ScrollTrigger-111318?style=for-the-badge&logo=greensock&logoColor=E2C275)](https://gsap.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-111318?style=for-the-badge&logo=tailwindcss&logoColor=E2C275)](https://tailwindcss.com/)

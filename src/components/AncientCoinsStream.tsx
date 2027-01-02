@@ -5,6 +5,7 @@ import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
 import { sanctumAudio } from '../audio/SanctumAudioEngine';
+import { isWebGLAvailable } from '../lib/webgl';
 
 interface CoinParticle {
   // Base parametric position along the diagonal stream (t in 0..1)
@@ -106,7 +107,7 @@ export function AncientCoinsStream() {
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !isWebGLAvailable()) return;
 
     const renderer = new THREE.WebGLRenderer({
       antialias: perf.antialias,

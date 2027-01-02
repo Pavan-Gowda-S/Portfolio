@@ -688,7 +688,7 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
               type="button"
               onClick={() => stepProject(-1)}
               aria-label="Previous"
-              className="px-1.5 text-[#E2C275]/85 transition hover:text-white"
+              className="inline-flex min-h-[24px] min-w-[24px] items-center justify-center px-1.5 text-[#E2C275]/85 transition hover:text-white"
             >
               ←
             </button>
@@ -699,7 +699,7 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
                   key={p.id}
                   type="button"
                   onClick={() => scrollToProjectIndex(i)}
-                  className={`rounded-sm px-2 py-0.5 transition ${
+                  className={`inline-flex min-h-[24px] items-center justify-center rounded-sm px-2 py-0.5 transition ${
                     active
                       ? 'font-bold text-[#F7DDA0] shadow-[0_0_16px_rgba(226,194,117,0.4)]'
                       : 'text-[#8b93a7] hover:text-white'
@@ -713,7 +713,7 @@ export function ProjectsOrbitalCarousel({ onSelectProject }: ProjectsOrbitalCaro
               type="button"
               onClick={() => stepProject(1)}
               aria-label="Next"
-              className="px-1.5 text-[#E2C275]/85 transition hover:text-white"
+              className="inline-flex min-h-[24px] min-w-[24px] items-center justify-center px-1.5 text-[#E2C275]/85 transition hover:text-white"
             >
               →
             </button>

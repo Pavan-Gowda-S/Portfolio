@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { isWebGLAvailable } from '../lib/webgl';
 
 /**
  * Idea #3: A creative 3D companion object (sleek hovering crystal drone / origami octahedron)
@@ -10,7 +11,7 @@ export function CompanionScene() {
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !isWebGLAvailable()) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const scene = new THREE.Scene();
@@ -100,11 +101,13 @@ export function CompanionScene() {
     window.addEventListener('resize', onResize);
     onScroll();
 
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let raf = 0;
 
     const tick = () => {
-      const t = clock.getElapsedTime();
+      timer.update();
+      const t = Math.max(0, timer.getElapsed());
       // Sinuous travel across & down the viewport tied to scroll progress!
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
       const halfW = Math.min(6.4, 3.6 * aspect);
@@ -134,6 +137,7 @@ export function CompanionScene() {
 
     return () => {
       cancelAnimationFrame(raf);
+      timer.dispose();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('resize', onResize);

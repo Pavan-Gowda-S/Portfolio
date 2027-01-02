@@ -12,6 +12,7 @@ import { HeroCubePortrait } from './components/HeroCubePortrait';
 import { RedPandaCompanion } from './components/RedPandaCompanion';
 import { HoysalaPillars } from './components/HoysalaPillars';
 import { ProjectModal } from './components/ProjectModal';
+import { WebGLErrorBoundary } from './components/WebGLErrorBoundary';
 
 // Lazy-loaded below-the-fold sections for sub-2s critical path paint!
 const GeometrySplitSection = lazy(() =>
@@ -193,7 +194,18 @@ export default function App() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [loaded, selectedProject, loopNavOverride, perf.reducedMotion, perf.isTouch]);
+  }, [loaded, loopNavOverride, perf.reducedMotion, perf.isTouch]);
+
+  // Pause Lenis cleanly while ProjectModal is open so wheel scrolls only the modal
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (selectedProject) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [selectedProject]);
 
   // Subtle section entrance reveals
   useEffect(() => {
@@ -239,7 +251,9 @@ export default function App() {
       <div className="grain-overlay" aria-hidden="true" />
       <CustomCursor />
       <RedPandaCompanion />
-      <HoysalaPillars />
+      <WebGLErrorBoundary>
+        <HoysalaPillars />
+      </WebGLErrorBoundary>
 
       {/* URL-gated dev telemetry HUD (`?perf=1`) */}
       {showPerfHud && (
@@ -492,7 +506,9 @@ export default function App() {
 
         {/* Below-the-fold lazy-split sections with height-reserved obsidian skeletons */}
         <Suspense fallback={<SectionSkeleton heightClass="h-[100dvh]" />}>
-          <GeometrySplitSection />
+          <WebGLErrorBoundary>
+            <GeometrySplitSection />
+          </WebGLErrorBoundary>
         </Suspense>
 
         <Suspense fallback={<SectionSkeleton heightClass="min-h-[100dvh]" />}>

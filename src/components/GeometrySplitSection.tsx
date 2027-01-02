@@ -6,6 +6,7 @@ import { usePerformanceTier } from '../perf/PerformanceProvider';
 import { perfRegistry } from '../perf/perfRegistry';
 import { useInViewport } from '../perf/useInViewport';
 import { sanctumAudio } from '../audio/SanctumAudioEngine';
+import { isWebGLAvailable } from '../lib/webgl';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -126,7 +127,7 @@ export function GeometrySplitSection() {
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !isWebGLAvailable()) return;
 
     const renderer = new THREE.WebGLRenderer({
       antialias: perf.antialias,

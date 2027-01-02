@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { sanctumAudio } from '../audio/SanctumAudioEngine';
+import { isWebGLAvailable } from '../lib/webgl';
 
 interface PreloaderProps {
   onDone: () => void;
@@ -126,7 +127,7 @@ export function Preloader({ onDone }: PreloaderProps) {
   // Real physical vertical end-over-end flipping 3D hourglass with gravity-synced sand!
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
+    if (!host || !isWebGLAvailable()) return;
 
     const scene = new THREE.Scene();
     const w = host.clientWidth || 340;
@@ -351,7 +352,8 @@ export function Preloader({ onDone }: PreloaderProps) {
     };
     window.addEventListener('resize', onResize);
 
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let raf = 0;
     let lastLevelQuant = -1;
 
@@ -385,7 +387,8 @@ export function Preloader({ onDone }: PreloaderProps) {
     const tmpColor = new THREE.Color();
 
     const animate = () => {
-      const t = clock.getElapsedTime();
+      timer.update();
+      const t = Math.max(0, timer.getElapsed());
 
       // Smooth luxury studio turntable spin + calm float
       stageGroup.rotation.y = t * 0.82;
@@ -474,6 +477,7 @@ export function Preloader({ onDone }: PreloaderProps) {
 
     return () => {
       cancelAnimationFrame(raf);
+      timer.dispose();
       window.removeEventListener('resize', onResize);
       envTex.dispose();
       pmrem.dispose();

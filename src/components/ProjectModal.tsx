@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ArrowUpRight, X, Layers, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { GithubIcon } from './BrandIcons';
 import type { ProjectItem } from '../data/portfolio';
@@ -9,21 +9,57 @@ interface ProjectModalProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Idea #6: Deep "Zoom-In / Zoom-Out" portal modal when clicking any project.
  */
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!project) return;
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     soundEngine.ping(580, 0.1, 0.04);
+
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 0);
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
+      window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      openerRef.current?.focus();
+      openerRef.current = null;
     };
   }, [project, onClose]);
 
@@ -44,6 +80,8 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       />
 
       <div
+        ref={dialogRef}
+        data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
         className="animate-portal-dive notch-card relative max-h-[88vh] w-full max-w-3xl overflow-y-auto p-6 sm:p-9 shadow-[0_40px_120px_rgba(0,0,0,0.9)]"
         style={{ borderColor: `${project.accent}70` }}
@@ -60,6 +98,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           </div>
 
           <button
+            ref={closeBtnRef}
             onClick={() => {
               soundEngine.ping(340, 0.06, 0.03);
               onClose();
